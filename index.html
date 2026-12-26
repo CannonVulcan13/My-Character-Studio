@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Character Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fredoka (playful display) & Nunito (clean body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #fdf2f8 0%, #f3e8ff 45%, #fff7ed 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Non-wrapping side-by-side workspace at all screen widths */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(160px, 42%) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      width: 100%;
+    }
+
+    .btn-bubble {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      min-height: 44px;
+    }
+    .btn-bubble:hover { transform: translateY(-2px); }
+    .btn-bubble:active { transform: translateY(1px) scale(0.97); }
+
+    .tab-pill {
+      transition: all 0.16s ease;
+      min-height: 44px;
+    }
+    .tab-pill.active {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 6px 16px -4px rgba(168, 85, 247, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .body-pill {
+      transition: all 0.14s ease;
+      min-height: 38px;
+    }
+    .body-pill.active {
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px -3px rgba(168, 85, 247, 0.45);
+    }
+
+    .option-card {
+      transition: all 0.14s ease;
+      min-height: 48px;
+    }
+    .option-card.active {
+      background: linear-gradient(135deg, #faf5ff, #fce7f3);
+      border-color: #c084fc;
+      box-shadow: 0 0 0 3px rgba(192, 132, 252, 0.35);
+      transform: scale(1.02);
+    }
+
+    .swatch-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(76, 29, 149, 0.16);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      flex-shrink: 0;
+    }
+    .swatch-btn:hover { transform: scale(1.1); }
+    .swatch-btn.active {
+      box-shadow: 0 0 0 3px #a855f7, 0 4px 10px rgba(168, 85, 247, 0.35);
+      transform: scale(1.12);
+    }
+
+    .studio-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .studio-scroll::-webkit-scrollbar-track { background: #f5f3ff; border-radius: 999px; }
+    .studio-scroll::-webkit-scrollbar-thumb { background: #d8b4fe; border-radius: 999px; }
+    .studio-scroll::-webkit-scrollbar-thumb:hover { background: #c084fc; }
+
+    #confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 100;
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      opacity: 1;
+      animation: confettiFall 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.7); opacity: 0; }
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(6deg); }
+    }
+    .float-soft { animation: floatSoft 3s ease-in-out infinite; }
+  </style>
+</head>
+<body class="text-purple-950 antialiased selection:bg-pink-200 selection:text-purple-900">
+
+  <!-- Pure CSS Confetti Layer -->
+  <div id="confetti-layer" aria-hidden="true"></div>
+
+  <!-- Toast Notification (never uses alert) -->
+  <div id="toast-msg" class="fixed top-5 left-1/2 -translate-x-1/2 z-[90] pointer-events-none opacity-0 transition-all duration-300 -translate-y-3">
+    <div class="bg-purple-900 text-white font-display font-semibold px-6 py-3 rounded-full shadow-xl border-2 border-pink-300 flex items-center gap-2 text-sm sm:text-base">
+      <span id="toast-emoji">✨</span>
+      <span id="toast-text">Saved to Notebook!</span>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5 pb-24">
+
+    <!-- Header & Top Actions -->
+    <header class="bg-white/90 backdrop-blur-md rounded-3xl shadow-lg border-2 border-purple-100 p-4 sm:p-5 flex flex-col lg:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 flex items-center justify-center shadow-md float-soft text-2xl text-white">
+          ✨
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-2xl sm:text-3xl bg-gradient-to-r from-purple-600 via-pink-500 to-orange-500 bg-clip-text text-transparent leading-tight">
+            My Character Studio
+          </h1>
+          <p class="text-xs sm:text-sm text-purple-600 font-bold">Design, pose &amp; customize your clothes &amp; jewelry!</p>
+        </div>
+      </div>
+
+      <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+        <div class="relative flex-1 sm:w-52">
+          <input
+            id="char-name-input"
+            type="text"
+            maxlength="24"
+            value="Boy"
+            placeholder="Name your character..."
+            aria-label="Character name"
+            class="w-full min-h-[44px] pl-4 pr-3 py-2 rounded-2xl border-2 border-purple-200 bg-purple-50/50 focus:bg-white focus:border-pink-400 focus:outline-none font-bold text-purple-900 placeholder:text-purple-300 text-sm sm:text-base transition"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 justify-center">
+          <button id="btn-randomize" type="button" class="btn-bubble flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-300 to-orange-400 text-purple-950 font-display font-bold text-sm sm:text-base shadow-md border-2 border-white flex items-center justify-center gap-1.5">
+            <span>🎲</span><span>Randomize</span>
+          </button>
+          <button id="btn-reset" type="button" class="btn-bubble flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-display font-bold text-sm sm:text-base shadow-sm border-2 border-white flex items-center justify-center gap-1.5">
+            <span>↺</span><span>Reset</span>
+          </button>
+          <button id="btn-save" type="button" class="btn-bubble flex-1 sm:flex-none px-5 py-2.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-display font-bold text-sm sm:text-base shadow-md border-2 border-white flex items-center justify-center gap-1.5">
+            <span>📓</span><span>Save</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 13-Track Synth-Pop Music & SFX Bar -->
+    <section class="bg-white/90 backdrop-blur-md rounded-3xl shadow-md border-2 border-pink-100 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-play-pause" type="button" class="btn-bubble px-4 py-2 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-500 text-white font-display font-bold text-sm shadow border-2 border-white flex items-center gap-1.5 shrink-0">
+          ▶ Play
+        </button>
+        <button id="btn-skip" type="button" class="btn-bubble px-3 py-2 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-800 font-display font-bold text-xs sm:text-sm border-2 border-white shadow-sm shrink-0">
+          ⏭ Skip Next
+        </button>
+        <div class="min-w-0">
+          <div id="track-title" class="font-display font-bold text-sm sm:text-base text-purple-900 truncate">1. Cotton Candy Beat</div>
+          <div id="track-meta" class="text-[11px] font-bold text-purple-500 truncate">118 BPM • Auto-advance playlist (13 tracks)</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <label class="flex items-center gap-1.5 text-xs font-extrabold text-purple-700">
+          Vol
+          <input id="vol-slider" type="range" min="0" max="1" step="0.05" value="0.35" class="w-20 sm:w-24 accent-pink-500" />
+        </label>
+        <button id="btn-sfx" type="button" class="btn-bubble px-3 py-1.5 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border-2 border-emerald-200 font-bold text-xs">
+          SFX: ON
+        </button>
+        <label class="btn-bubble px-3 py-1.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 border-2 border-sky-200 font-bold text-xs cursor-pointer flex items-center gap-1">
+          🎵 Load Songs
+          <input id="audio-upload" type="file" accept="audio/*" multiple class="hidden" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Studio Workspace (Non-wrapping Side-by-Side Grid) -->
+    <main class="studio-grid">
+
+      <!-- LEFT: Live SVG Character Preview -->
+      <section class="min-w-0 flex flex-col gap-3 sticky top-3">
+        <div class="bg-white/95 backdrop-blur rounded-[2rem] shadow-xl border-4 border-white ring-2 ring-purple-100 p-3 sm:p-4 flex flex-col gap-3">
+          <div id="preview-stage" class="w-full aspect-square max-w-[440px] mx-auto rounded-[1.5rem] overflow-hidden shadow-inner border-2 border-purple-100 bg-purple-50 flex items-center justify-center"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg">⭐</span>
+              <span id="preview-name-label" class="font-display font-bold text-lg text-purple-900 truncate">Boy</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="btn-quick-pose" type="button" class="btn-bubble px-3 py-1.5 rounded-full bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold text-xs flex items-center gap-1 border-2 border-white shadow-sm" title="Tap to cycle arm pose!">
+                <span id="preview-pose-emoji">👋</span>
+                <span id="preview-pose-label">Waving</span>
+                <span class="text-[10px] opacity-70">↻</span>
+              </button>
+              <button id="btn-quick-head" type="button" class="btn-bubble px-3 py-1.5 rounded-full bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold text-xs flex items-center gap-1 border-2 border-white shadow-sm" title="Tap to cycle head shape!">
+                <span id="preview-head-emoji">🟡</span>
+                <span id="preview-head-label">Round</span>
+                <span class="text-[10px] opacity-70">↻</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Body Style Switch (Girl / In-Between / Boy) -->
+          <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Body style">
+            <button type="button" data-body="girl" class="body-pill px-2 py-1.5 rounded-2xl border-2 border-purple-200 bg-purple-50/70 text-purple-900 font-display font-bold text-xs">Girl</button>
+            <button type="button" data-body="neutral" class="body-pill px-2 py-1.5 rounded-2xl border-2 border-purple-200 bg-purple-50/70 text-purple-900 font-display font-bold text-xs">In-Between</button>
+            <button type="button" data-body="boy" class="body-pill px-2 py-1.5 rounded-2xl border-2 border-purple-200 bg-purple-50/70 text-purple-900 font-display font-bold text-xs">Boy</button>
+          </div>
+
+          <!-- Single-Character Image Download (.png) -->
+          <button id="btn-save-image" type="button" class="btn-bubble w-full px-4 py-2 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-display font-bold text-sm shadow-md border-2 border-white flex items-center justify-center gap-1.5">
+            <span>🖼️</span><span>Save Image (.png)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT: Customization Controls Panel (independently scrollable) -->
+      <section class="min-w-0 bg-white/95 backdrop-blur rounded-[2rem] shadow-xl border-4 border-white ring-2 ring-purple-100 p-4 sm:p-5 flex flex-col gap-4">
+        <nav aria-label="Customization categories" class="studio-scroll flex items-center gap-2 overflow-x-auto pb-2">
+          <div id="tabs-bar" class="flex items-center gap-2 min-w-max"></div>
+        </nav>
+
+        <div id="options-panel" class="studio-scroll min-h-[360px] max-h-[68vh] overflow-y-auto pr-1 flex flex-col gap-5"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Mini Notebook Toggle Button -->
+  <button id="btn-open-notebook" type="button" class="btn-bubble fixed bottom-5 right-5 z-40 px-5 py-3.5 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white font-display font-bold text-base shadow-2xl border-4 border-white flex items-center gap-2.5">
+    <span class="text-xl">📓</span>
+    <span>Mini Notebook</span>
+    <span id="notebook-badge" class="inline-flex items-center justify-center min-w-[26px] h-[26px] px-1.5 rounded-full bg-white text-purple-700 text-sm font-extrabold shadow">0</span>
+  </button>
+
+  <!-- Mini Notebook Modal Drawer -->
+  <div id="notebook-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-purple-950/45 backdrop-blur-sm">
+    <div class="bg-[#fffdf9] w-full max-w-4xl rounded-[2rem] shadow-2xl border-4 border-purple-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-gradient-to-r from-purple-100 via-pink-100 to-orange-100 px-5 sm:px-7 py-4 border-b-2 border-purple-200 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-3xl">📓</span>
+          <div>
+            <h2 class="font-display font-bold text-xl sm:text-2xl text-purple-900">Mini Notebook</h2>
+            <p id="notebook-subtitle" class="text-xs sm:text-sm font-bold text-purple-600">0 saved characters</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-save-all-json" type="button" class="btn-bubble px-3.5 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-xs sm:text-sm shadow border-2 border-white">
+            Save All (.json)
+          </button>
+          <button id="btn-open-code-modal" type="button" class="btn-bubble px-3.5 py-2 rounded-2xl bg-indigo-500 hover:bg-indigo-600 text-white font-display font-bold text-xs sm:text-sm shadow border-2 border-white">
+            Code ↓/↑
+          </button>
+          <button id="btn-modal-save" type="button" class="btn-bubble px-3.5 py-2 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-display font-bold text-xs sm:text-sm shadow border-2 border-white">
+            + Save Current
+          </button>
+          <button id="btn-close-notebook" type="button" class="btn-bubble w-11 h-11 rounded-full bg-white hover:bg-pink-100 text-purple-900 font-bold text-xl shadow border-2 border-purple-200 flex items-center justify-center" aria-label="Close Mini Notebook">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto studio-scroll flex-1">
+        <div id="notebook-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        <div id="notebook-empty" class="hidden flex-col items-center justify-center text-center py-12 px-4">
+          <div class="text-6xl mb-3">🎨</div>
+          <h3 class="font-display font-bold text-2xl text-purple-800 mb-1">Your notebook is ready!</h3>
+          <p class="text-purple-600 font-bold max-w-sm">Design a character and tap <span class="text-pink-600">Save</span> to fill your infinite notebook pages.</p>
+        </div>
+      </div>
+
+      <div class="bg-purple-50 px-5 sm:px-7 py-3.5 border-t-2 border-purple-200 flex items-center justify-between gap-3">
+        <button id="btn-prev-page" type="button" class="btn-bubble px-4 py-2 rounded-2xl bg-white hover:bg-purple-100 disabled:opacity-40 disabled:pointer-events-none text-purple-900 font-display font-bold border-2 border-purple-200 shadow-sm">← Previous</button>
+        <span id="notebook-page-label" class="font-display font-bold text-purple-800 text-sm sm:text-base">Page 1 of 1</span>
+        <button id="btn-next-page" type="button" class="btn-bubble px-4 py-2 rounded-2xl bg-white hover:bg-purple-100 disabled:opacity-40 disabled:pointer-events-none text-purple-900 font-display font-bold border-2 border-purple-200 shadow-sm">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- All-Characters Code Download & Upload Modal -->
+  <div id="code-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-3 sm:p-6 bg-purple-950/55 backdrop-blur-sm">
+    <div class="bg-white w-full max-w-2xl rounded-[2rem] shadow-2xl border-4 border-indigo-200 overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="bg-gradient-to-r from-indigo-100 via-purple-100 to-pink-100 px-5 py-4 border-b-2 border-indigo-200 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-indigo-950">📦 All-Characters Code</h2>
+          <p class="text-xs sm:text-sm font-bold text-indigo-700">Copy, download, paste, or upload ALL saved characters</p>
+        </div>
+        <button id="btn-close-code-modal" type="button" class="btn-bubble w-10 h-10 rounded-full bg-white hover:bg-indigo-50 text-indigo-900 font-bold text-lg shadow border-2 border-indigo-200 flex items-center justify-center" aria-label="Close Code Modal">
+          ✕
+        </button>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto studio-scroll flex flex-col gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-copy-code" type="button" class="btn-bubble px-3.5 py-2 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold text-xs border-2 border-purple-200">
+            Copy Code
+          </button>
+          <button id="btn-download-code-txt" type="button" class="btn-bubble px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow border-2 border-white">
+            Download .txt
+          </button>
+          <button id="btn-download-code-json" type="button" class="btn-bubble px-3.5 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow border-2 border-white">
+            Download .json
+          </button>
+          <label class="btn-bubble px-3.5 py-2 rounded-2xl bg-amber-400 hover:bg-amber-500 text-purple-950 font-bold text-xs cursor-pointer shadow border-2 border-white flex items-center">
+            Upload .txt/.json
+            <input id="code-file-input" type="file" accept=".json,.txt,application/json,text/plain" class="hidden" />
+          </label>
+        </div>
+
+        <div>
+          <label for="all-code-textarea" class="block text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-1.5">
+            Collection Code (<span id="code-char-count">0</span> saved characters)
+          </label>
+          <textarea
+            id="all-code-textarea"
+            rows="10"
+            class="w-full p-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 font-mono text-xs text-purple-950 focus:outline-none focus:border-indigo-500"
+            placeholder="Paste all-characters code here to import..."
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end">
+          <button id="btn-import-pasted-code" type="button" class="btn-bubble px-5 py-2 rounded-2xl bg-gradient-to-r from-pink-500 to-purple-500 text-white font-display font-bold text-sm shadow border-2 border-white">
+            Import Pasted Code
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const STORAGE_KEY = 'my_character_studio_notebook_v5';
+      const CARDS_PER_PAGE = 4;
+
+      const PLAYLIST = [
+        { title: 'Cotton Candy Beat', bpm: 118, notes: [523.25, 659.25, 783.99, 659.25] },
+        { title: 'Pixel Daydream', bpm: 112, notes: [440, 523.25, 659.25, 587.33] },
+        { title: 'Neon Roller', bpm: 124, notes: [587.33, 698.46, 880, 698.46] },
+        { title: 'Bubblegum Bounce', bpm: 122, notes: [493.88, 587.33, 783.99, 987.77] },
+        { title: 'Starlight Sketch', bpm: 108, notes: [392, 493.88, 587.33, 659.25] },
+        { title: 'Rainbow Hoodie', bpm: 116, notes: [523.25, 587.33, 659.25, 783.99] },
+        { title: 'Glitter Arcade', bpm: 128, notes: [659.25, 783.99, 987.77, 783.99] },
+        { title: 'Berry Pop Fizz', bpm: 120, notes: [466.16, 587.33, 698.46, 880] },
+        { title: 'Cloud Nine Run', bpm: 114, notes: [523.25, 659.25, 880, 659.25] },
+        { title: 'Pastel Parade', bpm: 110, notes: [392, 523.25, 659.25, 523.25] },
+        { title: 'Sparkle Shortcut', bpm: 126, notes: [587.33, 739.99, 880, 739.99] },
+        { title: 'Sunset Sticker', bpm: 104, notes: [440, 554.37, 659.25, 554.37] },
+        { title: 'Credits & Confetti', bpm: 130, notes: [523.25, 659.25, 783.99, 1046.5] }
+      ];
+
+      const HEAD_SHAPES = [
+        { id: 'round', label: 'Round', emoji: '🟡', path: 'M 200,110 C 246,110 272,140 272,184 C 272,228 242,258 200,258 C 158,258 128,228 128,184 C 128,140 154,110 200,110 Z' },
+        { id: 'oval', label: 'Oval', emoji: '🥚', path: 'M 200,104 C 242,104 266,138 266,184 C 266,232 238,262 200,262 C 162,262 134,232 134,184 C 134,138 158,104 200,104 Z' },
+        { id: 'heart', label: 'Heart', emoji: '💖', path: 'M 200,110 C 248,110 272,138 266,182 C 260,224 226,256 200,262 C 174,256 140,224 134,182 C 128,138 152,110 200,110 Z' },
+        { id: 'soft_square', label: 'Soft Square', emoji: '🟦', path: 'M 200,110 C 248,110 270,130 270,180 C 270,234 246,256 200,256 C 154,256 130,234 130,180 C 130,130 152,110 200,110 Z' },
+        { id: 'diamond', label: 'Diamond', emoji: '💎', path: 'M 200,106 C 232,106 270,152 270,182 C 270,212 230,262 200,262 C 170,262 130,212 130,182 C 130,152 168,106 200,106 Z' }
+      ];
+
+      const TABS = [
+        { id: 'skin', label: 'Skin', emoji: '🎨' },
+        { id: 'hair', label: 'Hair', emoji: '💇' },
+        { id: 'face', label: 'Face', emoji: '😊' },
+        { id: 'tshirt', label: 'T-Shirt', emoji: '👕' },
+        { id: 'sweatshirt', label: 'Sweatshirt', emoji: '🧥' },
+        { id: 'clothing', label: 'Clothing', emoji: '👗' },
+        { id: 'jewelry', label: 'Jewelry', emoji: '💎' },
+        { id: 'pose', label: 'Pose', emoji: '🙌' },
+        { id: 'extras', label: 'Extras', emoji: '✨' },
+        { id: 'scene', label: 'Scene', emoji: '🌈' }
+      ];
+
+      const SKIN_TONES = [
+        { label: 'Porcelain', color: '#ffe5d9' },
+        { label: 'Peach', color: '#ffd1b3' },
+        { label: 'Warm Sand', color: '#f3c19d' },
+        { label: 'Honey', color: '#e0a378' },
+        { label: 'Caramel', color: '#c48358' },
+        { label: 'Cocoa', color: '#8d5535' },
+        { label: 'Lavender', color: '#e9d5ff' },
+        { label: 'Mint', color: '#ccfbf1' },
+        { label: 'Sky', color: '#dbeafe' },
+        { label: 'Cotton Pink', color: '#fce7f3' }
+      ];
+
+      const HAIR_STYLES = [
+        { id: 'short_bob', label: 'Short Bob', emoji: '👩' },
+        { id: 'spiky', label: 'Spiky', emoji: '👦' },
+        { id: 'long_waves', label: 'Long Waves', emoji: '🌊' },
+        { id: 'twin_tails', label: 'Twin Tails', emoji: '🎀' },
+        { id: 'ponytail', label: 'Ponytail', emoji: '✨' },
+        { id: 'curly_puff', label: 'Curly Puff', emoji: '☁️' }
+      ];
+
+      const HAIR_COLORS = [
+        '#2d1e2f', '#5c3a21', '#9c5a2b', '#d97706', '#facc15',
+        '#fb7185', '#f472b6', '#c084fc', '#60a5fa', '#2dd4bf',
+        '#ff8a5b', '#e2e8f0'
+      ];
+
+      const EYE_STYLES = [
+        { id: 'sparkly', label: 'Sparkly', emoji: '🤩' },
+        { id: 'happy', label: 'Happy', emoji: '😄' },
+        { id: 'wink', label: 'Wink', emoji: '😉' },
+        { id: 'sleepy', label: 'Cozy', emoji: '😌' }
+      ];
+
+      const SPOOKY_EYE_STYLES = [
+        { id: 'normal', label: 'Normal', emoji: '👀' },
+        { id: 'glowing_red', label: 'Glowing Red', emoji: '🔴' },
+        { id: 'button', label: 'Button Eyes', emoji: '🧵' },
+        { id: 'spiral', label: 'Spiral / Hypno', emoji: '🌀' },
+        { id: 'starry_ghost', label: 'Starry Ghost', emoji: '✨' },
+        { id: 'golden_slit', label: 'Golden Slit', emoji: '🐱' },
+        { id: 'hollow_black', label: 'Hollow Pitch-Black', emoji: '🕳️' }
+      ];
+
+      const EYE_COLORS = [
+        '#3b2f2f', '#4b5563', '#2563eb', '#0d9488',
+        '#7c3aed', '#db2777', '#d97706', '#16a34a'
+      ];
+
+      const BROW_STYLES = [
+        { id: 'soft', label: 'Soft', emoji: '🙂' },
+        { id: 'happy', label: 'Arched', emoji: '😊' },
+        { id: 'curious', label: 'Curious', emoji: '🤨' },
+        { id: 'fierce', label: 'Fierce', emoji: '😠' }
+      ];
+
+      const MOUTH_STYLES = [
+        { id: 'smile', label: 'Smile', emoji: '😊' },
+        { id: 'cat', label: 'Cat', emoji: '😺' },
+        { id: 'open_grin', label: 'Big Grin', emoji: '😁' },
+        { id: 'surprised', label: 'Oh!', emoji: '😮' }
+      ];
+
+      const POSES = [
+        { id: 'relaxed', label: 'Relaxed', emoji: '🫶' },
+        { id: 'waving', label: 'Waving', emoji: '👋' },
+        { id: 'hips', label: 'Hands on Hips', emoji: '💁' },
+        { id: 'cheer', label: 'Cheer!', emoji: '🙌' }
+      ];
+
+      const EXTRAS = [
+        { id: 'none', label: 'None', emoji: '🚫' },
+        { id: 'glasses', label: 'Glasses', emoji: '🤓' },
+        { id: 'bow', label: 'Bow', emoji: '🎀' },
+        { id: 'cat_ears', label: 'Cat Ears', emoji: '🐱' },
+        { id: 'beanie', label: 'Beanie', emoji: '🧢' },
+        { id: 'sparkles', label: 'Sparkles', emoji: '✨' },
+        { id: 'crown', label: 'Crown', emoji: '👑' },
+        { id: 'headphones', label: 'Headphones', emoji: '🎧' }
+      ];
+
+      const SCENES = [
+        { id: 'clouds', label: 'Pastel Clouds', emoji: '☁️' },
+        { id: 'sunset', label: 'Sunset Beach', emoji: '🌅' },
+        { id: 'spooky', label: 'Spooky Night', emoji: '👻' },
+        { id: 'arcade', label: 'Arcade Room', emoji: '🕹️' },
+        { id: 'stars', label: 'Starry Sky', emoji: '🌌' },
+        { id: 'lavender', label: 'Soft Lilac', emoji: '💜' }
+      ];
+
+      const SWATCH_COLORS = [
+        '#f472b6', '#a855f7', '#60a5fa', '#34d399', '#fbbf24',
+        '#fb923c', '#f87171', '#818cf8', '#2dd4bf', '#ffffff',
+        '#fde047', '#1e1b4b', '#3b0764', '#0f172a', '#fda4af'
+      ];
+
+      const PATTERNS = [
+        { id: 'none', label: 'Solid', emoji: '⬜' },
+        { id: 'stripes', label: 'Stripes', emoji: '📏' },
+        { id: 'polka', label: 'Polka Dots', emoji: '⚪' },
+        { id: 'checker', label: 'Checker', emoji: '🏁' },
+        { id: 'zigzag', label: 'Zig-Zag', emoji: '〰️' },
+        { id: 'stars', label: 'Stars', emoji: '⭐' },
+        { id: 'hearts', label: 'Hearts', emoji: '💖' },
+        { id: 'tiedye', label: 'Tie-Dye', emoji: '🌈' }
+      ];
+
+      const SYMBOLS = [
+        { id: 'none', label: 'None', emoji: '🚫' },
+        { id: 'heart', label: 'Heart', emoji: '❤️' },
+        { id: 'star', label: 'Star', emoji: '⭐' },
+        { id: 'lightning', label: 'Bolt', emoji: '⚡' },
+        { id: 'moon', label: 'Moon', emoji: '🌙' },
+        { id: 'smiley', label: 'Smiley', emoji: '😊' },
+        { id: 'paw', label: 'Paw', emoji: '🐾' },
+        { id: 'bow', label: 'Bow', emoji: '🎀' },
+        { id: 'skull', label: 'Skull', emoji: '💀' },
+        { id: 'butterfly', label: 'Butterfly', emoji: '🦋' },
+        { id: 'sparkle', label: 'Sparkle', emoji: '✨' },
+        { id: 'music', label: 'Music', emoji: '🎵' },
+        { id: 'cupcake', label: 'Cupcake', emoji: '🧁' }
+      ];
+
+      const SYMBOL_SIZES = [
+        { id: 'sm', label: 'Small', scale: 0.72 },
+        { id: 'md', label: 'Medium', scale: 1.0 },
+        { id: 'lg', label: 'Large', scale: 1.32 }
+      ];
+
+      const TSHIRT_SHAPES = [
+        { id: 'classic_crew', label: 'Classic Crew', emoji: '👕' },
+        { id: 'crop_tee', label: 'Crop Tee', emoji: '👚' },
+        { id: 'vneck', label: 'V-Neck', emoji: '🔻' },
+        { id: 'ruffled', label: 'Ruffled Tee', emoji: '🌸' },
+        { id: 'oversized', label: 'Oversized', emoji: '🫧' }
+      ];
+
+      const SWEATSHIRT_SHAPES = [
+        { id: 'cozy_hoodie', label: 'Cozy Hoodie', emoji: '🧥' },
+        { id: 'crewneck', label: 'Crewneck', emoji: '🧶' },
+        { id: 'cropped_hoodie', label: 'Cropped', emoji: '✨' },
+        { id: 'zipup', label: 'Zip-Up', emoji: '🤐' },
+        { id: 'puff_sweater', label: 'Puff-Sleeve', emoji: '☁️' }
+      ];
+
+      const CLOTHING_SHAPES = [
+        { id: 'skater_dress', label: 'Skater Dress', emoji: '👗' },
+        { id: 'overalls', label: 'Overalls', emoji: '👖' },
+        { id: 'pleated_set', label: 'Pleated Set', emoji: '🎀' },
+        { id: 'starlight_jacket', label: 'Star Jacket', emoji: '⭐' },
+        { id: 'cozy_pajamas', label: 'Pajama Set', emoji: '🌙' }
+      ];
+
+      const JEWELRY_SHAPES = [
+        { id: 'none', label: 'None', emoji: '🚫' },
+        { id: 'heart_locket', label: 'Heart Locket', emoji: '💖' },
+        { id: 'star_pendant', label: 'Star Pendant', emoji: '🌟' },
+        { id: 'moon_charm', label: 'Moon Charm', emoji: '🌙' },
+        { id: 'layered_chain', label: 'Layered Chain', emoji: '⛓️' },
+        { id: 'choker_charm', label: 'Choker + Charm', emoji: '🖤' }
+      ];
+
+      const PRESETS = {
+        tshirt: [
+          { label: 'Boy Star', emoji: '⭐', shape: 'classic_crew', pattern: 'none', symbol: 'star', baseColor: '#60a5fa', patternColor: '#ffffff', symbolColor: '#fde047', symbolSize: 'md' },
+          { label: 'Bubblegum Dot', emoji: '🍬', shape: 'crop_tee', pattern: 'polka', symbol: 'heart', baseColor: '#f472b6', patternColor: '#fce7f3', symbolColor: '#ffffff', symbolSize: 'md' },
+          { label: 'Spooky Stripe', emoji: '🎃', shape: 'oversized', pattern: 'stripes', symbol: 'skull', baseColor: '#1e1b4b', patternColor: '#3b0764', symbolColor: '#f8fafc', symbolSize: 'lg' }
+        ],
+        sweatshirt: [
+          { label: 'Cozy Lavender', emoji: '💜', shape: 'cozy_hoodie', pattern: 'none', symbol: 'moon', baseColor: '#a855f7', patternColor: '#e9d5ff', symbolColor: '#fde047', symbolSize: 'md' },
+          { label: 'Arcade Checker', emoji: '🕹️', shape: 'zipup', pattern: 'checker', symbol: 'lightning', baseColor: '#2dd4bf', patternColor: '#0f172a', symbolColor: '#fde047', symbolSize: 'md' },
+          { label: 'Tie-Dye Cloud', emoji: '🌈', shape: 'puff_sweater', pattern: 'tiedye', symbol: 'sparkle', baseColor: '#fb7185', patternColor: '#fde047', symbolColor: '#ffffff', symbolSize: 'md' }
+        ],
+        clothing: [
+          { label: 'Berry Dress', emoji: '🍓', shape: 'skater_dress', pattern: 'hearts', symbol: 'bow', baseColor: '#fb7185', patternColor: '#ffe4e6', symbolColor: '#ffffff', symbolSize: 'md' },
+          { label: 'Denim Overalls', emoji: '👖', shape: 'overalls', pattern: 'stars', symbol: 'paw', baseColor: '#60a5fa', patternColor: '#dbeafe', symbolColor: '#fde047', symbolSize: 'md' },
+          { label: 'Midnight Pajamas', emoji: '🌙', shape: 'cozy_pajamas', pattern: 'polka', symbol: 'moon', baseColor: '#312e81', patternColor: '#818cf8', symbolColor: '#fde047', symbolSize: 'md' }
+        ],
+        jewelry: [
+          { label: 'Gold Heart', emoji: '💛', shape: 'heart_locket', pattern: 'none', symbol: 'heart', baseColor: '#fbbf24', patternColor: '#fef08a', symbolColor: '#f472b6', symbolSize: 'md' },
+          { label: 'Starlight', emoji: '✨', shape: 'star_pendant', pattern: 'none', symbol: 'star', baseColor: '#e2e8f0', patternColor: '#ffffff', symbolColor: '#60a5fa', symbolSize: 'md' },
+          { label: 'Gothic Choker', emoji: '🖤', shape: 'choker_charm', pattern: 'none', symbol: 'moon', baseColor: '#1e1b4b', patternColor: '#a855f7', symbolColor: '#fde047', symbolSize: 'sm' }
+        ]
+      };
+
+      const makeSandbox = (shape, baseColor, pattern = 'none', symbol = 'none', patternColor = '#ffffff', symbolColor = '#fde047', symbolSize = 'md') => ({
+        shape, baseColor, pattern, symbol, patternColor, symbolColor, symbolSize
+      });
+
+      const DEFAULT_STATE = () => ({
+        name: 'Boy',
+        bodyStyle: 'boy',
+        headShape: 'round',
+        skin: '#ffd1b3',
+        hairStyle: 'spiky',
+        hairColor: '#5c3a21',
+        eyeStyle: 'sparkly',
+        spookyEye: 'normal',
+        eyeColor: '#2563eb',
+        browStyle: 'happy',
+        mouthStyle: 'smile',
+        pose: 'waving',
+        extra: 'none',
+        scene: 'clouds',
+        activeWardrobe: 'tshirt',
+        tshirt: makeSandbox('classic_crew', '#60a5fa', 'none', 'star', '#ffffff', '#fde047', 'md'),
+        sweatshirt: makeSandbox('cozy_hoodie', '#a855f7', 'none', 'moon', '#e9d5ff', '#fde047', 'md'),
+        clothing: makeSandbox('skater_dress', '#fb7185', 'hearts', 'bow', '#ffe4e6', '#ffffff', 'md'),
+        jewelry: makeSandbox('heart_locket', '#fbbf24', 'none', 'heart', '#fef08a', '#f472b6', 'md')
+      });
+
+      let state = DEFAULT_STATE();
+      let activeTab = 'skin';
+      let notebookItems = [];
+      let notebookPage = 1;
+      let pendingDeleteId = null;
+
+      // Audio state (13-track synth-pop playlist + SFX + custom songs)
+      let audioCtx = null;
+      let isPlaying = false;
+      let sfxOn = true;
+      let trackIdx = 0;
+      let stepIdx = 0;
+      let musicTimer = null;
+      let uploadedAudios = [];
+      let currentAudioEl = null;
+
+      function ensureAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playSfx(freq = 620, dur = 0.08) {
+        if (!sfxOn) return;
+        try {
+          ensureAudio();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, audioCtx.currentTime + dur);
+          const vol = parseFloat(document.getElementById('vol-slider').value) * 0.25;
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch {}
+      }
+
+      function updateTrackLabel() {
+        const t = PLAYLIST[trackIdx];
+        document.getElementById('track-title').textContent = `${trackIdx + 1}. ${t.title}`;
+        document.getElementById('track-meta').textContent = uploadedAudios.length
+          ? `Custom song ${(trackIdx % uploadedAudios.length) + 1} of ${uploadedAudios.length}`
+          : `${t.bpm} BPM • Auto-advance playlist (13 tracks)`;
+      }
+
+      function stopMusic() {
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+        if (currentAudioEl) currentAudioEl.pause();
+        isPlaying = false;
+        document.getElementById('btn-play-pause').textContent = '▶ Play';
+      }
+
+      function startSynthTrack() {
+        if (musicTimer) clearInterval(musicTimer);
+        const t = PLAYLIST[trackIdx];
+        stepIdx = 0;
+        const ms = Math.round((60 / t.bpm) * 500);
+        updateTrackLabel();
+        musicTimer = setInterval(() => {
+          if (!isPlaying) return;
+          try {
+            ensureAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = t.notes[stepIdx % t.notes.length];
+            const vol = parseFloat(document.getElementById('vol-slider').value) * 0.2;
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (ms / 1000) * 0.9);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + ms / 1000);
+            stepIdx++;
+            if (stepIdx >= 16) {
+              trackIdx = (trackIdx + 1) % PLAYLIST.length;
+              startSynthTrack();
+            }
+          } catch {}
+        }, ms);
+      }
+
+      function togglePlay() {
+        if (isPlaying) { stopMusic(); return; }
+        isPlaying = true;
+        document.getElementById('btn-play-pause').textContent = '⏸ Pause';
+        if (uploadedAudios.length) {
+          if (currentAudioEl) currentAudioEl.pause();
+          currentAudioEl = new Audio(uploadedAudios[trackIdx % uploadedAudios.length].url);
+          currentAudioEl.volume = parseFloat(document.getElementById('vol-slider').value);
+          currentAudioEl.onended = () => {
+            trackIdx = (trackIdx + 1) % uploadedAudios.length;
+            isPlaying = false;
+            togglePlay();
+          };
+          currentAudioEl.play().catch(() => {});
+          updateTrackLabel();
+        } else {
+          startSynthTrack();
+        }
+      }
+
+      function loadNotebook() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveNotebook() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(notebookItems));
+        } catch {
+          // Fallback remains in memory
+        }
+      }
+
+      function showToast(emoji, text) {
+        const toast = document.getElementById('toast-msg');
+        document.getElementById('toast-emoji').textContent = emoji;
+        document.getElementById('toast-text').textContent = text;
+        toast.classList.remove('opacity-0', '-translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-3');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 1800);
+      }
+
+      function burstConfetti() {
+        const layer = document.getElementById('confetti-layer');
+        const colors = ['#f472b6', '#a855f7', '#60a5fa', '#fbbf24', '#34d399', '#fb923c'];
+        for (let i = 0; i < 28; i++) {
+          const el = document.createElement('div');
+          el.className = 'confetti-piece';
+          const startX = window.innerWidth * (0.35 + Math.random() * 0.3);
+          const startY = window.innerHeight * 0.35;
+          const dx = (Math.random() - 0.5) * 420;
+          const dy = 180 + Math.random() * 340;
+          const rot = (Math.random() - 0.5) * 720;
+          el.style.left = `${startX}px`;
+          el.style.top = `${startY}px`;
+          el.style.background = colors[i % colors.length];
+          el.style.setProperty('--dx', `${dx}px`);
+          el.style.setProperty('--dy', `${dy}px`);
+          el.style.setProperty('--rot', `${rot}deg`);
+          layer.appendChild(el);
+          setTimeout(() => el.remove(), 1200);
+        }
+      }
+
+      // --- 3 Save Functions ---
+      function triggerFileDownload(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function getAllCharactersCode() {
+        return JSON.stringify(notebookItems, null, 2);
+      }
+
+      function downloadAllCharactersJson() {
+        triggerFileDownload(getAllCharactersCode(), 'my-character-studio-notebook.json', 'application/json');
+        playSfx(820, 0.14);
+        showToast('💾', `Saved ${notebookItems.length} character${notebookItems.length === 1 ? '' : 's'} as JSON!`);
+      }
+
+      function downloadAllCharactersCodeTxt() {
+        triggerFileDownload(getAllCharactersCode(), 'my-character-studio-all-characters-code.txt', 'text/plain;charset=utf-8');
+        playSfx(780, 0.12);
+        showToast('📦', `Downloaded code for ${notebookItems.length} character${notebookItems.length === 1 ? '' : 's'}!`);
+      }
+
+      function refreshCodeModal() {
+        document.getElementById('code-char-count').textContent = String(notebookItems.length);
+        document.getElementById('all-code-textarea').value = getAllCharactersCode();
+      }
+
+      function openCodeModal() {
+        refreshCodeModal();
+        const m = document.getElementById('code-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeCodeModal() {
+        const m = document.getElementById('code-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function importAllCharactersCode(rawText) {
+        try {
+          const trimmed = (rawText || '').trim();
+          if (!trimmed) { showToast('⚠️', 'Paste or upload a code first!'); return; }
+          const parsed = JSON.parse(trimmed);
+          const arr = Array.isArray(parsed)
+            ? parsed
+            : (parsed && Array.isArray(parsed.characters) ? parsed.characters : null);
+          if (!arr) { showToast('⚠️', 'Invalid code format.'); return; }
+          const normalized = arr
+            .filter(item => item && typeof item === 'object')
+            .map((item, idx) => {
+              const dataObj = item.data && typeof item.data === 'object' ? item.data : item;
+              return {
+                id: item.id || `char_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 6)}`,
+                data: { ...DEFAULT_STATE(), ...dataObj }
+              };
+            });
+          notebookItems = normalized;
+          notebookPage = 1;
+          saveNotebook();
+          renderNotebook();
+          refreshCodeModal();
+          burstConfetti();
+          playSfx(860, 0.14);
+          showToast('✨', `Imported ${normalized.length} character${normalized.length === 1 ? '' : 's'}!`);
+        } catch {
+          showToast('⚠️', 'Could not read code. Check JSON format.');
+        }
+      }
+
+      function downloadCharacterPng(charState) {
+        try {
+          const safeName = ((charState.name || 'Boy').trim().replace(/[^a-z0-9_-]+/gi, '_')) || 'character';
+          const rawSvg = renderCharacterSVG(charState, `png_${Date.now()}`);
+
+          // Parse into a real DOM/SVG element so XMLSerializer emits strictly valid XML
+          const container = document.createElement('div');
+          container.innerHTML = rawSvg;
+          const svgEl = container.querySelector('svg');
+          if (!svgEl) {
+            showToast('⚠️', 'Could not prepare SVG image.');
+            return;
+          }
+
+          // Ensure required standalone SVG attributes are explicitly set
+          svgEl.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+          svgEl.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+          svgEl.setAttribute('width', '800');
+          svgEl.setAttribute('height', '800');
+          if (!svgEl.getAttribute('viewBox')) {
+            svgEl.setAttribute('viewBox', '0 0 400 400');
+          }
+
+          // Sanitize any stray unescaped '&' in aria-label or other attributes
+          Array.from(svgEl.attributes).forEach(attr => {
+            if (attr.value && attr.value.includes('&') && !/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/.test(attr.value)) {
+              svgEl.setAttribute(attr.name, attr.value.replace(/&/g, 'and'));
+            }
+          });
+
+          const serializer = new XMLSerializer();
+          let svgString = serializer.serializeToString(svgEl);
+          // Guard against missing xmlns or stray unescaped ampersands
+          if (!svgString.includes('xmlns="http://www.w3.org/2000/svg"')) {
+            svgString = svgString.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+          }
+          svgString = svgString.replace(/&(?!(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);)/g, '&amp;');
+
+          const toDataUrl = (str) => {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            bytes.forEach(b => { binary += String.fromCharCode(b); });
+            return `data:image/svg+xml;base64,${btoa(binary)}`;
+          };
+
+          const drawAndDownload = (img, cleanupFn) => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = 800;
+              canvas.height = 800;
+              const ctx = canvas.getContext('2d');
+              ctx.clearRect(0, 0, 800, 800);
+              ctx.drawImage(img, 0, 0, 800, 800);
+              if (cleanupFn) cleanupFn();
+
+              canvas.toBlob(blob => {
+                if (!blob) {
+                  showToast('⚠️', 'Could not create PNG file.');
+                  return;
+                }
+                const pngUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = pngUrl;
+                a.download = `${safeName}.png`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+                playSfx(840, 0.14);
+                showToast('🖼️', `Saved ${safeName}.png!`);
+              }, 'image/png');
+            } catch {
+              if (cleanupFn) cleanupFn();
+              showToast('⚠️', 'Could not render image.');
+            }
+          };
+
+          // Primary: Blob URL; Fallback: UTF-8 base64 data URL
+          const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const svgUrl = URL.createObjectURL(svgBlob);
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+
+          img.onload = () => drawAndDownload(img, () => URL.revokeObjectURL(svgUrl));
+          img.onerror = () => {
+            URL.revokeObjectURL(svgUrl);
+            const fallbackImg = new Image();
+            fallbackImg.crossOrigin = 'anonymous';
+            fallbackImg.onload = () => drawAndDownload(fallbackImg, null);
+            fallbackImg.onerror = () => showToast('⚠️', 'Could not render image.');
+            fallbackImg.src = toDataUrl(svgString);
+          };
+          img.src = svgUrl;
+        } catch {
+          showToast('⚠️', 'Error saving PNG image.');
+        }
+      }
+
+      // --- Strictly Valid SVG Character Renderer ---
+      function patternDefs(uid, color, type) {
+        if (type === 'none') return '';
+        if (type === 'stripes') return `<pattern id="${uid}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="6" height="12" fill="${color}" opacity="0.35"/></pattern>`;
+        if (type === 'polka') return `<pattern id="${uid}" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="3" fill="${color}" opacity="0.55"/></pattern>`;
+        if (type === 'checker') return `<pattern id="${uid}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${color}" opacity="0.35"/><rect x="8" y="8" width="8" height="8" fill="${color}" opacity="0.35"/></pattern>`;
+        if (type === 'zigzag') return `<pattern id="${uid}" width="20" height="10" patternUnits="userSpaceOnUse"><path d="M0 5 L5 0 L10 5 L15 0 L20 5" fill="none" stroke="${color}" stroke-width="2.5" opacity="0.5"/></pattern>`;
+        if (type === 'stars') return `<pattern id="${uid}" width="24" height="24" patternUnits="userSpaceOnUse"><polygon points="12,3 14.5,9 21,9.5 16,13.5 17.5,20 12,16.5 6.5,20 8,13.5 3,9.5 9.5,9" fill="${color}" opacity="0.45"/></pattern>`;
+        if (type === 'hearts') return `<pattern id="${uid}" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M12 20 C4 14 2 8 6.5 6 C9 5 11.2 6.8 12 8.5 C12.8 6.8 15 5 17.5 6 C22 8 20 14 12 20 Z" fill="${color}" opacity="0.45"/></pattern>`;
+        if (type === 'tiedye') return `<linearGradient id="${uid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#f472b6" stop-opacity="0.55"/><stop offset="50%" stop-color="#fde047" stop-opacity="0.45"/><stop offset="100%" stop-color="#60a5fa" stop-opacity="0.55"/></linearGradient>`;
+        return '';
+      }
+
+      function renderSymbol(sym, cx, cy, sizeId, color) {
+        if (!sym || sym === 'none') return '';
+        const scale = (SYMBOL_SIZES.find(s => s.id === sizeId) || SYMBOL_SIZES[1]).scale;
+        const map = {
+          heart: `<path d="M0 10 C-12 1 -16 -9 -8 -13 C-4 -15 -1 -12 0 -9 C1 -12 4 -15 8 -13 C16 -9 12 1 0 10 Z" fill="${color}"/>`,
+          star: `<polygon points="0,-14 4,-4 15,-4 6,3 9,14 0,8 -9,14 -6,3 -15,-4 -4,-4" fill="${color}"/>`,
+          lightning: `<polygon points="3,-15 -8,1 0,1 -4,15 9,-2 1,-2" fill="${color}"/>`,
+          moon: `<path d="M6,-12 A12,12 0 1,0 10,10 A9,9 0 1,1 6,-12 Z" fill="${color}"/>`,
+          smiley: `<circle cx="0" cy="0" r="12" fill="${color}"/><circle cx="-4" cy="-3" r="1.8" fill="#1e1b4b"/><circle cx="4" cy="-3" r="1.8" fill="#1e1b4b"/><path d="M-5,3 Q0,8 5,3" fill="none" stroke="#1e1b4b" stroke-width="2" stroke-linecap="round"/>`,
+          paw: `<circle cx="0" cy="3" r="6" fill="${color}"/><circle cx="-7" cy="-5" r="3" fill="${color}"/><circle cx="0" cy="-8" r="3" fill="${color}"/><circle cx="7" cy="-5" r="3" fill="${color}"/>`,
+          bow: `<polygon points="-14,-6 0,0 -14,6" fill="${color}"/><polygon points="14,-6 0,0 14,6" fill="${color}"/><circle cx="0" cy="0" r="4" fill="#fff"/>`,
+          skull: `<circle cx="0" cy="-2" r="10" fill="${color}"/><rect x="-5" y="5" width="10" height="6" rx="2" fill="${color}"/><circle cx="-3.5" cy="-3" r="2.2" fill="#1e1b4b"/><circle cx="3.5" cy="-3" r="2.2" fill="#1e1b4b"/>`,
+          butterfly: `<ellipse cx="-7" cy="-2" rx="7" ry="5" fill="${color}"/><ellipse cx="7" cy="-2" rx="7" ry="5" fill="${color}"/><ellipse cx="-5" cy="5" rx="5" ry="4" fill="${color}"/><ellipse cx="5" cy="5" rx="5" ry="4" fill="${color}"/><rect x="-1.5" y="-8" width="3" height="17" rx="1.5" fill="#1e1b4b"/>`,
+          sparkle: `<path d="M0,-14 L3,-3 L14,0 L3,3 L0,14 L-3,3 L-14,0 L-3,-3 Z" fill="${color}"/>`,
+          music: `<path d="M-4,10 L-4,-8 L10,-12 L10,6" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/><circle cx="-7" cy="10" r="4" fill="${color}"/><circle cx="7" cy="6" r="4" fill="${color}"/>`,
+          cupcake: `<path d="M-8,2 L8,2 L6,13 L-6,13 Z" fill="${color}"/><path d="M-10,2 Q-10,-8 0,-8 Q10,-8 10,2 Z" fill="#fff"/>`
+        };
+        return `<g transform="translate(${cx},${cy}) scale(${scale})">${map[sym] || ''}</g>`;
+      }
+
+      function renderSceneBg(scene) {
+        const map = {
+          clouds: `<rect width="400" height="400" fill="#e0f2fe"/><circle cx="80" cy="75" r="34" fill="#fef08a"/><ellipse cx="110" cy="330" rx="95" ry="42" fill="#ffffff" opacity="0.85"/><ellipse cx="300" cy="310" rx="110" ry="45" fill="#ffffff" opacity="0.85"/>`,
+          sunset: `<linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="55%" stop-color="#fb923c"/><stop offset="100%" stop-color="#fde047"/></linearGradient><rect width="400" height="400" fill="url(#sunGrad)"/><rect y="295" width="400" height="105" fill="#0284c7" opacity="0.45"/>`,
+          spooky: `<rect width="400" height="400" fill="#1e1b4b"/><circle cx="320" cy="78" r="36" fill="#fef9c3" opacity="0.9"/><circle cx="70" cy="95" r="3" fill="#fff"/><circle cx="190" cy="55" r="2.5" fill="#fff"/>`,
+          arcade: `<rect width="400" height="400" fill="#312e81"/><path d="M0 310 L400 310 M0 345 L400 345 M0 380 L400 380" stroke="#ec4899" stroke-width="2" opacity="0.6"/>`,
+          stars: `<rect width="400" height="400" fill="#0f172a"/><circle cx="70" cy="70" r="3" fill="#fde047"/><circle cx="330" cy="90" r="4" fill="#f472b6"/><circle cx="160" cy="120" r="2.5" fill="#fff"/><circle cx="260" cy="55" r="3" fill="#93c5fd"/>`,
+          lavender: `<rect width="400" height="400" fill="#f3e8ff"/><circle cx="200" cy="200" r="145" fill="#fae8ff"/>`
+        };
+        return map[scene] || map.clouds;
+      }
+
+      function renderEyes(s) {
+        const spooky = s.spookyEye || 'normal';
+        const lx = 170, rx = 230, ey = 186;
+        if (spooky === 'glowing_red') {
+          return `<g>
+            <ellipse cx="${lx}" cy="${ey}" rx="15" ry="15" fill="#1f0606" stroke="#3b1f47" stroke-width="2.2"/>
+            <ellipse cx="${rx}" cy="${ey}" rx="15" ry="15" fill="#1f0606" stroke="#3b1f47" stroke-width="2.2"/>
+            <ellipse cx="${lx}" cy="${ey}" rx="11.5" ry="11.5" fill="#ef4444"/>
+            <ellipse cx="${rx}" cy="${ey}" rx="11.5" ry="11.5" fill="#ef4444"/>
+            <circle cx="${lx}" cy="${ey}" r="4.8" fill="#fef2f2" opacity="0.95"/>
+            <circle cx="${rx}" cy="${ey}" r="4.8" fill="#fef2f2" opacity="0.95"/>
+            <path d="M ${lx-16},${ey-6} C ${lx-10},${ey-19} ${lx+10},${ey-19} ${lx+16},${ey-6}" fill="none" stroke="#3b1f47" stroke-width="3.6" stroke-linecap="round"/>
+            <path d="M ${rx-16},${ey-6} C ${rx-10},${ey-19} ${rx+10},${ey-19} ${rx+16},${ey-6}" fill="none" stroke="#3b1f47" stroke-width="3.6" stroke-linecap="round"/>
+          </g>`;
+        }
+        if (spooky === 'button') {
+          return `<g>
+            <circle cx="${lx}" cy="${ey}" r="14.5" fill="#1e1b4b" stroke="#3b1f47" stroke-width="2.4"/>
+            <circle cx="${rx}" cy="${ey}" r="14.5" fill="#1e1b4b" stroke="#3b1f47" stroke-width="2.4"/>
+            <circle cx="${lx}" cy="${ey}" r="10.5" fill="none" stroke="#475569" stroke-width="1.4" opacity="0.7"/>
+            <circle cx="${rx}" cy="${ey}" r="10.5" fill="none" stroke="#475569" stroke-width="1.4" opacity="0.7"/>
+            <path d="M ${lx-4.5},${ey-4.5} L ${lx+4.5},${ey+4.5} M ${lx+4.5},${ey-4.5} L ${lx-4.5},${ey+4.5}" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M ${rx-4.5},${ey-4.5} L ${rx+4.5},${ey+4.5} M ${rx+4.5},${ey-4.5} L ${rx-4.5},${ey+4.5}" stroke="#f8fafc" stroke-width="2.4" stroke-linecap="round"/>
+          </g>`;
+        }
+        if (spooky === 'spiral') {
+          return `<g>
+            <ellipse cx="${lx}" cy="${ey}" rx="15" ry="15" fill="#faf5ff" stroke="#3b1f47" stroke-width="2.4"/>
+            <ellipse cx="${rx}" cy="${ey}" rx="15" ry="15" fill="#faf5ff" stroke="#3b1f47" stroke-width="2.4"/>
+            <path d="M${lx},${ey} m-11,0 a11,11 0 1,0 22,0 a7.5,7.5 0 1,0 -15,0 a4,4 0 1,0 8,0 a1.5,1.5 0 1,0 -3,0" fill="none" stroke="#7e22ce" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M${rx},${ey} m-11,0 a11,11 0 1,0 22,0 a7.5,7.5 0 1,0 -15,0 a4,4 0 1,0 8,0 a1.5,1.5 0 1,0 -3,0" fill="none" stroke="#7e22ce" stroke-width="2.3" stroke-linecap="round"/>
+            <circle cx="${lx-4}" cy="${ey-5}" r="2.2" fill="#ffffff" opacity="0.9"/>
+            <circle cx="${rx-4}" cy="${ey-5}" r="2.2" fill="#ffffff" opacity="0.9"/>
+          </g>`;
+        }
+        if (spooky === 'starry_ghost') {
+          return `<g>
+            <ellipse cx="${lx}" cy="${ey}" rx="14.5" ry="15.5" fill="#0f172a" stroke="#3b1f47" stroke-width="2.4"/>
+            <ellipse cx="${rx}" cy="${ey}" rx="14.5" ry="15.5" fill="#0f172a" stroke="#3b1f47" stroke-width="2.4"/>
+            ${renderSymbol('sparkle', lx, ey, 'sm', '#fde047')}
+            ${renderSymbol('sparkle', rx, ey, 'sm', '#fde047')}
+            <circle cx="${lx+5}" cy="${ey-6}" r="1.6" fill="#e0f2fe"/>
+            <circle cx="${rx+5}" cy="${ey-6}" r="1.6" fill="#e0f2fe"/>
+          </g>`;
+        }
+        if (spooky === 'golden_slit') {
+          return `<g>
+            <ellipse cx="${lx}" cy="${ey}" rx="15" ry="12" fill="#facc15" stroke="#3b1f47" stroke-width="2.4"/>
+            <ellipse cx="${rx}" cy="${ey}" rx="15" ry="12" fill="#facc15" stroke="#3b1f47" stroke-width="2.4"/>
+            <ellipse cx="${lx}" cy="${ey}" rx="2.6" ry="10.2" fill="#0f172a"/>
+            <ellipse cx="${rx}" cy="${ey}" rx="2.6" ry="10.2" fill="#0f172a"/>
+            <circle cx="${lx-4}" cy="${ey-4.5}" r="2.6" fill="#ffffff"/>
+            <circle cx="${rx-4}" cy="${ey-4.5}" r="2.6" fill="#ffffff"/>
+          </g>`;
+        }
+        if (spooky === 'hollow_black') {
+          return `<g>
+            <ellipse cx="${lx}" cy="${ey+1}" rx="14" ry="16" fill="#09090b" stroke="#27272a" stroke-width="2"/>
+            <ellipse cx="${rx}" cy="${ey+1}" rx="14" ry="16" fill="#09090b" stroke="#27272a" stroke-width="2"/>
+            <ellipse cx="${lx}" cy="${ey+1}" rx="8.5" ry="10.5" fill="#000000"/>
+            <ellipse cx="${rx}" cy="${ey+1}" rx="8.5" ry="10.5" fill="#000000"/>
+          </g>`;
+        }
+
+        if (s.eyeStyle === 'happy') {
+          return `<g fill="none" stroke="#3b1f47" stroke-width="4.2" stroke-linecap="round">
+            <path d="M ${lx-13},${ey+3} C ${lx-6},${ey-11} ${lx+6},${ey-11} ${lx+13},${ey+3}"/>
+            <path d="M ${rx-13},${ey+3} C ${rx-6},${ey-11} ${rx+6},${ey-11} ${rx+13},${ey+3}"/>
+          </g>`;
+        }
+        if (s.eyeStyle === 'sleepy') {
+          return `<g fill="none" stroke="#3b1f47" stroke-width="3.8" stroke-linecap="round">
+            <path d="M ${lx-13},${ey+1} C ${lx-6},${ey+10} ${lx+6},${ey+10} ${lx+13},${ey+1}"/>
+            <path d="M ${rx-13},${ey+1} C ${rx-6},${ey+10} ${rx+6},${ey+10} ${rx+13},${ey+1}"/>
+          </g>`;
+        }
+
+        const drawDetailedEye = (cx) => `
+          <ellipse cx="${cx}" cy="${ey}" rx="15" ry="15.5" fill="#ffffff" stroke="#3b1f47" stroke-width="2"/>
+          <circle cx="${cx}" cy="${ey+1}" r="11.5" fill="${s.eyeColor}"/>
+          <circle cx="${cx}" cy="${ey+1.5}" r="5.3" fill="#1e1135"/>
+          <circle cx="${cx-4.2}" cy="${ey-3.8}" r="4.2" fill="#ffffff"/>
+          <circle cx="${cx+4}" cy="${ey+4.2}" r="2.1" fill="#ffffff" opacity="0.9"/>
+          <path d="M ${cx-16},${ey-4} C ${cx-10},${ey-18} ${cx+10},${ey-18} ${cx+16},${ey-4}" fill="none" stroke="#3b1f47" stroke-width="4.2" stroke-linecap="round"/>
+        `;
+
+        if (s.eyeStyle === 'wink') {
+          return `${drawDetailedEye(lx)}
+            <path d="M ${rx-13},${ey+2} C ${rx-6},${ey+11} ${rx+6},${ey+11} ${rx+13},${ey+2}" fill="none" stroke="#3b1f47" stroke-width="4.2" stroke-linecap="round"/>`;
+        }
+        return `${drawDetailedEye(lx)}${drawDetailedEye(rx)}`;
+      }
+
+      function renderBrows(style) {
+        const dark = '#3b1f47';
+        if (style === 'fierce') {
+          return `<path d="M153,163 Q169,165 184,173" fill="none" stroke="${dark}" stroke-width="4.2" stroke-linecap="round"/>
+                  <path d="M247,163 Q231,165 216,173" fill="none" stroke="${dark}" stroke-width="4.2" stroke-linecap="round"/>`;
+        }
+        if (style === 'curious') {
+          return `<path d="M155,169 Q169,162 183,168" fill="none" stroke="${dark}" stroke-width="3.8" stroke-linecap="round"/>
+                  <path d="M216,162 Q231,152 246,163" fill="none" stroke="${dark}" stroke-width="3.8" stroke-linecap="round"/>`;
+        }
+        if (style === 'happy') {
+          return `<path d="M155,168 C163,157 177,157 184,166" fill="none" stroke="${dark}" stroke-width="3.8" stroke-linecap="round"/>
+                  <path d="M216,166 C223,157 237,157 245,168" fill="none" stroke="${dark}" stroke-width="3.8" stroke-linecap="round"/>`;
+        }
+        return `<path d="M156,168 C164,163 176,163 183,167" fill="none" stroke="${dark}" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M217,167 C224,163 236,163 244,168" fill="none" stroke="${dark}" stroke-width="3.6" stroke-linecap="round"/>`;
+      }
+
+      function renderMouth(style) {
+        if (style === 'cat') {
+          return `<path d="M187,215 Q193.5,223 200,215 Q206.5,223 213,215" fill="none" stroke="#3b1f47" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+        }
+        if (style === 'open_grin') {
+          return `<path d="M184,212 C188,231 212,231 216,212 C206,215 194,215 184,212 Z" fill="#e11d48" stroke="#3b1f47" stroke-width="2.6" stroke-linejoin="round"/>
+                  <path d="M188,214 Q200,218 212,214" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>`;
+        }
+        if (style === 'surprised') {
+          return `<ellipse cx="200" cy="218" rx="6.5" ry="7.8" fill="#fb7185" stroke="#3b1f47" stroke-width="2.6"/>`;
+        }
+        return `<path d="M185,214 C193,225 207,225 215,214" fill="none" stroke="#3b1f47" stroke-width="3.4" stroke-linecap="round"/>`;
+      }
+
+      function renderHairBack(s) {
+        // Spiky haircut has NO back part
+        if (s.hairStyle === 'spiky') return '';
+        if (s.hairStyle === 'long_waves') {
+          return `<path d="M124,154 C106,225 104,302 126,356 C152,368 248,368 274,356 C296,302 294,225 276,154 C272,102 242,88 200,88 C158,88 128,102 124,154 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>`;
+        }
+        if (s.hairStyle === 'twin_tails') {
+          return `<g>
+            <path d="M132,162 C92,158 76,192 86,238 C98,224 114,218 132,208 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M268,162 C308,158 324,192 314,238 C302,224 286,218 268,208 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>
+            <circle cx="122" cy="176" r="10" fill="#ec4899" stroke="#3b1f47" stroke-width="2"/>
+            <circle cx="278" cy="176" r="10" fill="#ec4899" stroke="#3b1f47" stroke-width="2"/>
+          </g>`;
+        }
+        if (s.hairStyle === 'ponytail') {
+          return `<path d="M244,122 C308,122 332,168 318,242 C298,214 274,198 250,174 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>`;
+        }
+        if (s.hairStyle === 'curly_puff') {
+          return `<path d="M126,162 C98,154 96,122 118,112 C112,86 138,68 164,78 C180,58 220,58 236,78 C262,68 288,86 282,112 C304,122 302,154 274,162 C278,194 258,216 238,210 L162,210 C142,216 122,194 126,162 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>`;
+        }
+        return '';
+      }
+
+      function renderHairFront(s) {
+        if (s.hairStyle === 'spiky') {
+          return `<g>
+            <path d="M 126,168 C 126,114 156,94 200,94 C 244,94 274,114 274,168 C 264,158 258,150 256,148 L 244,170 L 228,144 L 214,172 L 200,140 L 186,172 L 172,144 L 156,170 L 144,148 C 142,150 136,158 126,168 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M 148,122 C 174,106 226,106 252,122" fill="none" stroke="#ffffff" stroke-opacity="0.3" stroke-width="5.5" stroke-linecap="round"/>
+          </g>`;
+        }
+        if (s.hairStyle === 'short_bob') {
+          return `<g>
+            <path d="M126,176 C122,114 154,94 200,94 C246,94 278,114 274,176 C276,204 272,226 260,234 C248,224 246,196 244,162 C222,146 178,146 156,162 C154,196 152,224 140,234 C128,226 124,204 126,176 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M150,124 C174,110 226,110 250,124" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round"/>
+          </g>`;
+        }
+        return `<g>
+          <path d="M128,172 C128,114 158,94 200,94 C242,94 272,114 272,172 C254,146 226,144 200,158 C174,144 146,146 128,172 Z" fill="${s.hairColor}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M150,124 C174,110 226,110 250,124" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round"/>
+        </g>`;
+      }
+
+      function renderArms(s) {
+        const isBoy = s.bodyStyle === 'boy';
+        const isGirl = s.bodyStyle === 'girl';
+        const sh = isBoy ? 12 : (isGirl ? -4 : 4);
+        const pose = s.pose || 'waving';
+        const sleeveColor = s.activeWardrobe === 'sweatshirt' ? s.sweatshirt.baseColor : s.activeWardrobe === 'clothing' ? s.clothing.baseColor : s.tshirt.baseColor;
+        const isSweatshirt = s.activeWardrobe === 'sweatshirt';
+        const isDress = s.activeWardrobe === 'clothing' && s.clothing.shape === 'skater_dress';
+
+        const drawArmTube = (dUpper, dFore) => `
+          <path d="${dUpper}" fill="none" stroke="#3b1f47" stroke-width="${isBoy ? 28 : 23}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${dUpper}" fill="none" stroke="${s.skin}" stroke-width="${isBoy ? 23 : 18}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${dFore}" fill="none" stroke="#3b1f47" stroke-width="${isBoy ? 23 : 19}" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${dFore}" fill="none" stroke="${s.skin}" stroke-width="${isBoy ? 18 : 14}" stroke-linecap="round" stroke-linejoin="round"/>
+        `;
+
+        const drawHand = (cx, cy, rot = 0, flip = 1) => `
+          <g transform="translate(${cx},${cy}) rotate(${rot}) scale(${flip},1)">
+            <ellipse cx="0" cy="0" rx="8.8" ry="10.8" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.1"/>
+            <ellipse cx="-7.5" cy="-1.5" rx="4.2" ry="6" transform="rotate(-24 -7.5 -1.5)" fill="${s.skin}" stroke="#3b1f47" stroke-width="1.9"/>
+          </g>
+        `;
+
+        const lx0 = 144 - sh;
+        const rx0 = 256 + sh;
+
+        let lUp = `M ${lx0},282 C ${lx0 - 20},298 ${lx0 - 26},316 ${lx0 - 22},332`;
+        let lFo = `M ${lx0 - 22},332 C ${lx0 - 18},346 ${lx0 - 15},358 ${lx0 - 12},370`;
+        let rUp = `M ${rx0},282 C ${rx0 + 20},298 ${rx0 + 26},316 ${rx0 + 22},332`;
+        let rFo = `M ${rx0 + 22},332 C ${rx0 + 18},346 ${rx0 + 15},358 ${rx0 + 12},370`;
+        let hands = `${drawHand(lx0 - 12, 374, 12, 1)}${drawHand(rx0 + 12, 374, -12, -1)}`;
+
+        const sleeveLen = isSweatshirt ? 10 : (isDress ? -2 : 2);
+        const makeLeftSleeve = (angleDeg, cx, cy) => `
+          <g transform="translate(${cx},${cy}) rotate(${angleDeg})">
+            <path d="M -2,-16 C 12,-14 20,-4 22,10 C 23,${22 + sleeveLen} 20,${30 + sleeveLen} 16,${34 + sleeveLen} Q 2,${40 + sleeveLen} -12,${32 + sleeveLen} C -16,${24 + sleeveLen} -14,6 -12,-6 C -10,-12 -6,-16 -2,-16 Z" fill="${sleeveColor}" stroke="#3b1f47" stroke-width="2.5" stroke-linejoin="round"/>
+          </g>
+        `;
+        const makeRightSleeve = (angleDeg, cx, cy) => `
+          <g transform="translate(${cx},${cy}) rotate(${angleDeg})">
+            <path d="M 2,-16 C -12,-14 -20,-4 -22,10 C -23,${22 + sleeveLen} -20,${30 + sleeveLen} -16,${34 + sleeveLen} Q -2,${40 + sleeveLen} 12,${32 + sleeveLen} C 16,${24 + sleeveLen} 14,6 12,-6 C 10,-12 6,-16 2,-16 Z" fill="${sleeveColor}" stroke="#3b1f47" stroke-width="2.5" stroke-linejoin="round"/>
+          </g>
+        `;
+
+        let lSleeveAngle = 24;
+        let rSleeveAngle = -24;
+
+        if (pose === 'waving') {
+          rUp = `M ${rx0},282 C ${rx0 + 26},276 ${rx0 + 44},260 ${rx0 + 50},240`;
+          rFo = `M ${rx0 + 50},240 C ${rx0 + 54},224 ${rx0 + 52},208 ${rx0 + 48},196`;
+          rSleeveAngle = -112;
+          hands = `
+            ${drawHand(lx0 - 12, 374, 12, 1)}
+            <g transform="translate(${rx0 + 47}, 189) rotate(-14)">
+              <ellipse cx="0" cy="0" rx="9.2" ry="11.2" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.1"/>
+              <path d="M -4.5,-8 L -6.5,-15.5 M 0,-10.5 L 0,-17.5 M 4.5,-8.5 L 6.5,-15.5" stroke="${s.skin}" stroke-width="4.5" stroke-linecap="round"/>
+              <ellipse cx="-8.5" cy="-1" rx="4.2" ry="5.8" transform="rotate(-28 -8.5 -1)" fill="${s.skin}" stroke="#3b1f47" stroke-width="1.8"/>
+            </g>
+          `;
+        } else if (pose === 'hips') {
+          lUp = `M ${lx0},282 C ${lx0 - 28},298 ${lx0 - 38},314 ${lx0 - 30},326`;
+          lFo = `M ${lx0 - 30},326 C ${lx0 - 22},336 ${lx0 - 6},336 ${lx0 + 8},330`;
+          rUp = `M ${rx0},282 C ${rx0 + 28},298 ${rx0 + 38},314 ${rx0 + 30},326`;
+          rFo = `M ${rx0 + 30},326 C ${rx0 + 22},336 ${rx0 + 6},336 ${rx0 - 8},330`;
+          lSleeveAngle = 42;
+          rSleeveAngle = -42;
+          hands = `${drawHand(lx0 + 10, 329, -55, 1)}${drawHand(rx0 - 10, 329, 55, -1)}`;
+        } else if (pose === 'cheer') {
+          lUp = `M ${lx0},282 C ${lx0 - 28},266 ${lx0 - 40},242 ${lx0 - 36},218`;
+          lFo = `M ${lx0 - 36},218 C ${lx0 - 32},200 ${lx0 - 28},184 ${lx0 - 24},172`;
+          rUp = `M ${rx0},282 C ${rx0 + 28},266 ${rx0 + 40},242 ${rx0 + 36},218`;
+          rFo = `M ${rx0 + 36},218 C ${rx0 + 32},200 ${rx0 + 28},184 ${rx0 + 24},172`;
+          lSleeveAngle = 115;
+          rSleeveAngle = -115;
+          hands = `${drawHand(lx0 - 23, 168, -22, 1)}${drawHand(rx0 + 23, 168, 22, -1)}`;
+        }
+
+        return `<g>
+          ${drawArmTube(lUp, lFo)}
+          ${drawArmTube(rUp, rFo)}
+          ${hands}
+          ${makeLeftSleeve(lSleeveAngle, lx0 + 2, 282)}
+          ${makeRightSleeve(rSleeveAngle, rx0 - 2, 282)}
+        </g>`;
+      }
+
+      function renderOutfit(s, uid) {
+        const w = s.activeWardrobe || 'tshirt';
+        const cfg = s[w] || s.tshirt;
+        const isBoy = s.bodyStyle === 'boy';
+        const isGirl = s.bodyStyle === 'girl';
+
+        const sh = isBoy ? 12 : (isGirl ? -4 : 4);
+        const chestX = isBoy ? 62 : (isGirl ? 51 : 56);
+        const waistX = isGirl ? 37 : (isBoy ? 48 : 45);
+        const hipX = isGirl ? 64 : (isBoy ? 52 : 57);
+        const neckHalf = isBoy ? 19 : (isGirl ? 15 : 17);
+
+        const isCrop = (w === 'tshirt' && cfg.shape === 'crop_tee') || (w === 'sweatshirt' && cfg.shape === 'cropped_hoodie');
+        const patId = `${uid}_pat_${w}`;
+        const defs = patternDefs(patId, cfg.patternColor, cfg.pattern);
+
+        const torsoPath = `M ${200 - neckHalf},254 Q ${200 - neckHalf - 14},265 ${144 - sh},282 C ${134 - sh},286 ${200 - chestX - 2},298 ${200 - chestX + 4},308 C ${200 - waistX + 6},316 ${200 - waistX},322 ${200 - waistX},326 C ${200 - waistX - 2},338 ${200 - hipX - 2},358 ${200 - hipX},388 Q 200,404 ${200 + hipX},388 C ${200 + hipX + 2},358 ${200 + waistX + 2},338 ${200 + waistX},326 C ${200 + waistX},322 ${200 + waistX - 6},316 ${200 + chestX - 4},308 C ${200 + chestX + 2},298 ${266 + sh},286 ${256 + sh},282 Q ${200 + neckHalf + 14},265 ${200 + neckHalf},254 Q 200,262 ${200 - neckHalf},254 Z`;
+
+        const bottomsPath = `M ${200 - waistX - 2},336 Q 200,350 ${200 + waistX + 2},336 C ${200 + hipX + 2},354 ${200 + hipX + 2},374 ${200 + hipX},390 Q 200,406 ${200 - hipX},390 C ${200 - hipX - 2},374 ${200 - hipX - 2},354 ${200 - waistX - 2},336 Z`;
+
+        const underLayer = `
+          <path d="${torsoPath}" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="${torsoPath}" fill="url(#skinShade)" opacity="0.5" pointer-events="none"/>
+          <path d="${bottomsPath}" fill="#334155" stroke="#3b1f47" stroke-width="2.4" stroke-linejoin="round"/>
+        `;
+
+        let shapePath = '';
+        let extraDetails = '';
+        let hemShadow = '';
+
+        const seamLines = `
+          <path d="M ${156 - sh*0.3},274 C ${149 - sh*0.5},284 ${147 - sh*0.4},296 ${150 - sh*0.2},304" fill="none" stroke="#3b1f47" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M ${244 + sh*0.3},274 C ${251 + sh*0.5},284 ${253 + sh*0.4},296 ${250 + sh*0.2},304" fill="none" stroke="#3b1f47" stroke-opacity="0.22" stroke-width="2.2" stroke-linecap="round"/>
+        `;
+
+        if (isCrop) {
+          const hemY = 312;
+          const topPad = w === 'sweatshirt' ? 5 : 2;
+          hemShadow = `<path d="M ${200 - waistX - 10 - topPad},${hemY + 5} Q 200,${hemY + 24} ${200 + waistX + 10 + topPad},${hemY + 5}" fill="none" stroke="#3b1f47" stroke-opacity="0.26" stroke-width="9" stroke-linecap="round"/>`;
+          shapePath = `M ${200 - neckHalf - 6},256 Q 200,274 ${200 + neckHalf + 6},256 Q ${200 + neckHalf + 22},265 ${252 + sh + topPad},278 C ${200 + chestX + topPad},292 ${200 + waistX + 12 + topPad},304 ${200 + waistX + 10 + topPad},${hemY} Q 200,${hemY + 19} ${200 - waistX - 10 - topPad},${hemY} C ${200 - waistX - 12 - topPad},304 ${200 - chestX - topPad},292 ${148 - sh - topPad},278 Q ${200 - neckHalf - 22},265 ${200 - neckHalf - 6},256 Z`;
+          extraDetails = `${seamLines}<path d="M ${200 - waistX - 8 - topPad},${hemY - 5} Q 200,${hemY + 13} ${200 + waistX + 8 + topPad},${hemY - 5}" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="5 4"/>`;
+        } else if (w === 'sweatshirt') {
+          const pad = 7;
+          hemShadow = `<path d="M ${200 - hipX + 3 - pad},384 Q 200,409 ${200 + hipX - 3 + pad},384" fill="none" stroke="#3b1f47" stroke-opacity="0.2" stroke-width="8" stroke-linecap="round"/>`;
+          shapePath = `M ${200 - neckHalf - 10},256 Q 200,278 ${200 + neckHalf + 10},256 Q ${200 + neckHalf + 26},266 ${256 + sh + pad},280 C ${200 + chestX + pad},298 ${200 + waistX + 8 + pad},316 ${200 + waistX + 6 + pad},326 C ${200 + waistX + 8 + pad},342 ${200 + hipX - 1 + pad},362 ${200 + hipX - 3 + pad},380 Q 200,404 ${200 - hipX + 3 - pad},380 C ${200 - hipX + 1 - pad},362 ${200 - waistX - 8 - pad},342 ${200 - waistX - 6 - pad},326 C ${200 - waistX - 8 - pad},316 ${200 - chestX - pad},298 ${144 - sh - pad},280 Q ${200 - neckHalf - 26},266 ${200 - neckHalf - 10},256 Z`;
+          extraDetails = `${seamLines}<path d="M168,260 C186,292 214,292 232,260" fill="none" stroke="#3b1f47" stroke-width="2.6" stroke-linecap="round"/><path d="M186,278 L185,312 M214,278 L215,312" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>`;
+        } else if (w === 'clothing' && cfg.shape === 'skater_dress') {
+          hemShadow = `<path d="M ${200 - hipX - 38},386 Q 200,414 ${200 + hipX + 38},386" fill="none" stroke="#3b1f47" stroke-opacity="0.18" stroke-width="8" stroke-linecap="round"/>`;
+          shapePath = `M ${200 - neckHalf - 7},256 Q 200,274 ${200 + neckHalf + 7},256 Q ${200 + neckHalf + 20},266 ${248 + sh*0.6},280 C ${200 + chestX - 2},296 ${200 + waistX + 4},312 ${200 + waistX + 2},322 C ${200 + waistX + 6},336 ${200 + hipX + 26},360 ${200 + hipX + 42},382 Q 200,412 ${200 - hipX - 42},382 C ${200 - hipX - 26},360 ${200 - waistX - 6},336 ${200 - waistX - 2},322 C ${200 - waistX - 4},312 ${200 - chestX + 2},296 ${152 - sh*0.6},280 Q ${200 - neckHalf - 20},266 ${200 - neckHalf - 7},256 Z`;
+          extraDetails = `${seamLines}<path d="M ${200 - waistX - 2},322 Q 200,335 ${200 + waistX + 2},322" fill="none" stroke="#3b1f47" stroke-opacity="0.28" stroke-width="2.4"/>`;
+        } else if (w === 'clothing' && cfg.shape === 'overalls') {
+          shapePath = `M ${160 - sh*0.3},286 Q 200,298 ${240 + sh*0.3},286 C ${200 + waistX + 6},306 ${200 + waistX + 2},318 ${200 + waistX + 2},328 C ${200 + waistX + 4},344 ${200 + hipX + 2},364 ${200 + hipX},388 Q 200,404 ${200 - hipX},388 C ${200 - hipX - 2},364 ${200 - waistX - 4},344 ${200 - waistX - 2},328 C ${200 - waistX - 2},318 ${200 - waistX - 6},306 ${160 - sh*0.3},286 Z`;
+          extraDetails = `<path d="M ${158 - sh/3},260 L ${162 - sh/3},296" fill="none" stroke="#3b1f47" stroke-width="17" stroke-linecap="round"/><path d="M ${158 - sh/3},260 L ${162 - sh/3},296" fill="none" stroke="${cfg.baseColor}" stroke-width="12.5" stroke-linecap="round"/><path d="M ${242 + sh/3},260 L ${238 + sh/3},296" fill="none" stroke="#3b1f47" stroke-width="17" stroke-linecap="round"/><path d="M ${242 + sh/3},260 L ${238 + sh/3},296" fill="none" stroke="${cfg.baseColor}" stroke-width="12.5" stroke-linecap="round"/><circle cx="${162 - sh/3}" cy="296" r="4.2" fill="#fbbf24" stroke="#3b1f47" stroke-width="1.5"/><circle cx="${238 + sh/3}" cy="296" r="4.2" fill="#fbbf24" stroke="#3b1f47" stroke-width="1.5"/>`;
+        } else {
+          const isOversized = w === 'tshirt' && cfg.shape === 'oversized';
+          const pad = isOversized ? 8 : 3;
+          hemShadow = `<path d="M ${200 - hipX + 2 - pad},376 Q 200,402 ${200 + hipX - 2 + pad},376" fill="none" stroke="#3b1f47" stroke-opacity="0.2" stroke-width="8" stroke-linecap="round"/>`;
+          shapePath = `M ${200 - neckHalf - 7},256 Q 200,276 ${200 + neckHalf + 7},256 Q ${200 + neckHalf + 24},266 ${252 + sh + pad},280 C ${200 + chestX + pad},298 ${200 + waistX + 6 + pad},314 ${200 + waistX + 3 + pad},324 C ${200 + waistX + 6 + pad},340 ${200 + hipX - 1 + pad},358 ${200 + hipX - 2 + pad},372 Q 200,398 ${200 - hipX + 2 - pad},372 C ${200 - hipX + 1 - pad},358 ${200 - waistX - 6 - pad},340 ${200 - waistX - 3 - pad},324 C ${200 - waistX - 6 - pad},314 ${200 - chestX - pad},298 ${148 - sh - pad},280 Q ${200 - neckHalf - 24},266 ${200 - neckHalf - 7},256 Z`;
+          extraDetails = `${seamLines}<path d="M ${200 - neckHalf - 7},261 Q 200,281 ${200 + neckHalf + 7},261" fill="none" stroke="#3b1f47" stroke-opacity="0.28" stroke-width="2.4" stroke-linecap="round"/>`;
+        }
+
+        const fillPat = cfg.pattern === 'none' ? '' : `<path d="${shapePath}" fill="url(#${patId})"/>`;
+        const shadeOverlay = `<path d="${shapePath}" fill="url(#clothShade)" pointer-events="none"/>`;
+        const sym = renderSymbol(cfg.symbol, 200, isCrop ? 294 : 322, cfg.symbolSize, cfg.symbolColor);
+        return `<defs>${defs}</defs>${underLayer}${hemShadow}<path d="${shapePath}" fill="${cfg.baseColor}" stroke="#3b1f47" stroke-width="2.6" stroke-linejoin="round"/>${fillPat}${shadeOverlay}${extraDetails}${sym}`;
+      }
+
+      function renderJewelry(s) {
+        const j = s.jewelry;
+        if (!j || j.shape === 'none') return '';
+        let chain = `<path d="M162,265 Q200,306 238,265" fill="none" stroke="${j.baseColor}" stroke-width="4" stroke-linecap="round"/>`;
+        if (j.shape === 'choker_charm') {
+          chain = `<path d="M166,264 Q200,276 234,264" fill="none" stroke="${j.baseColor}" stroke-width="8.5" stroke-linecap="round"/>`;
+        }
+        return `${chain}${renderSymbol(j.symbol || 'heart', 200, 302, 'sm', j.symbolColor || '#fde047')}`;
+      }
+
+      function renderExtra(extra) {
+        if (extra === 'glasses') {
+          return `<g stroke="#3b1f47" stroke-width="3.6" fill="#e0f2fe" fill-opacity="0.28"><rect x="148" y="170" width="44" height="31" rx="11"/><rect x="208" y="170" width="44" height="31" rx="11"/><path d="M192,185 Q200,180 208,185" fill="none" stroke-linecap="round"/></g>`;
+        }
+        if (extra === 'bow') {
+          return `<g transform="translate(254,122)"><path d="M 0,0 C -14,-16 -28,-12 -24,2 C -26,14 -12,18 0,0 Z" fill="#ec4899" stroke="#3b1f47" stroke-width="2.2" stroke-linejoin="round"/><path d="M 0,0 C 14,-16 28,-12 24,2 C 26,14 12,18 0,0 Z" fill="#ec4899" stroke="#3b1f47" stroke-width="2.2" stroke-linejoin="round"/><circle cx="0" cy="0" r="6.8" fill="#fbcfe8" stroke="#3b1f47" stroke-width="2"/></g>`;
+        }
+        if (extra === 'cat_ears') {
+          return `<g stroke="#3b1f47" stroke-width="2.6" stroke-linejoin="round"><path d="M140,136 Q142,96 156,84 Q172,100 184,124 Z" fill="#f472b6"/><path d="M260,136 Q258,96 244,84 Q228,100 216,124 Z" fill="#f472b6"/></g>`;
+        }
+        if (extra === 'crown') {
+          return `<path d="M154,124 C156,102 162,88 164,84 L184,108 L200,74 L216,108 L236,84 C238,88 244,102 246,124 Q200,130 154,124 Z" fill="#fbbf24" stroke="#3b1f47" stroke-width="2.6" stroke-linejoin="round"/>`;
+        }
+        if (extra === 'beanie') {
+          return `<path d="M126,148 C126,86 158,76 200,76 C242,76 274,86 274,148 Q200,138 126,148 Z" fill="#a855f7" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/><circle cx="200" cy="76" r="15" fill="#f472b6" stroke="#3b1f47" stroke-width="2.4"/>`;
+        }
+        if (extra === 'headphones') {
+          return `<g><path d="M122,194 C118,96 154,90 200,90 C246,90 282,96 278,194" fill="none" stroke="#3b1f47" stroke-width="14" stroke-linecap="round"/><path d="M122,194 C118,96 154,90 200,90 C246,90 282,96 278,194" fill="none" stroke="#6366f1" stroke-width="9.5" stroke-linecap="round"/><rect x="108" y="168" width="24" height="48" rx="12" fill="#ec4899" stroke="#3b1f47" stroke-width="2.6"/><rect x="268" y="168" width="24" height="48" rx="12" fill="#ec4899" stroke="#3b1f47" stroke-width="2.6"/></g>`;
+        }
+        if (extra === 'sparkles') return `${renderSymbol('sparkle', 96, 128, 'md', '#fde047')}${renderSymbol('sparkle', 306, 140, 'sm', '#f472b6')}`;
+        return '';
+      }
+
+      function renderCharacterSVG(s, uid = 'main') {
+        const headObj = HEAD_SHAPES.find(h => h.id === s.headShape) || HEAD_SHAPES[0];
+        const neckW = s.bodyStyle === 'boy' ? 42 : 36;
+        return `<svg viewBox="0 0 400 400" width="100%" height="100%" class="w-full h-full select-none" role="img" aria-label="${(s.name || 'Boy').replace(/"/g, '&quot;')}">
+          <defs>
+            <radialGradient id="skinShade" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+              <stop offset="72%" stop-color="#ffffff" stop-opacity="0"/>
+              <stop offset="100%" stop-color="#3b1f47" stop-opacity="0.12"/>
+            </radialGradient>
+            <linearGradient id="clothShade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3b1f47" stop-opacity="0.12"/>
+              <stop offset="28%" stop-color="#ffffff" stop-opacity="0.1"/>
+              <stop offset="72%" stop-color="#ffffff" stop-opacity="0.04"/>
+              <stop offset="100%" stop-color="#3b1f47" stop-opacity="0.16"/>
+            </linearGradient>
+          </defs>
+          ${renderSceneBg(s.scene)}
+          ${renderHairBack(s)}
+          ${renderArms(s)}
+          <path d="M ${200 - neckW/2},234 L ${200 + neckW/2},234 C ${200 + neckW/2 + 2},252 ${200 + neckW/2 + 6},268 ${200 + neckW/2 + 12},276 L ${200 - neckW/2 - 12},276 C ${200 - neckW/2 - 6},268 ${200 - neckW/2 - 2},252 ${200 - neckW/2},234 Z" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.4"/>
+          <ellipse cx="200" cy="252" rx="${neckW/2 + 1}" ry="8" fill="#3b1f47" opacity="0.14"/>
+          ${renderOutfit(s, uid)}
+          ${renderJewelry(s)}
+          <circle cx="128" cy="186" r="14" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.4"/>
+          <circle cx="272" cy="186" r="14" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.4"/>
+          <path d="${headObj.path}" fill="${s.skin}" stroke="#3b1f47" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="${headObj.path}" fill="url(#skinShade)" pointer-events="none"/>
+          ${renderHairFront(s)}
+          ${renderBrows(s.browStyle)}
+          ${renderEyes(s)}
+          <ellipse cx="152" cy="204" rx="13" ry="7" fill="#fb7185" opacity="0.34"/>
+          <ellipse cx="248" cy="204" rx="13" ry="7" fill="#fb7185" opacity="0.34"/>
+          <path d="M 197,201 Q 200,205 203,201" fill="none" stroke="#3b1f47" stroke-opacity="0.32" stroke-width="2.2" stroke-linecap="round"/>
+          ${renderMouth(s.mouthStyle)}
+          ${renderExtra(s.extra)}
+        </svg>`;
+      }
+
+      // --- UI Rendering ---
+      function renderTabs() {
+        const bar = document.getElementById('tabs-bar');
+        bar.innerHTML = TABS.map(t => `<button type="button" data-tab="${t.id}" class="tab-pill px-4 py-2 rounded-2xl border-2 border-purple-200 bg-purple-50/70 text-purple-900 font-display font-bold text-sm flex items-center gap-1.5 ${activeTab === t.id ? 'active' : ''}"><span>${t.emoji}</span><span>${t.label}</span></button>`).join('');
+        bar.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
+          activeTab = btn.dataset.tab;
+          if (['tshirt', 'sweatshirt', 'clothing', 'jewelry'].includes(activeTab)) state.activeWardrobe = activeTab;
+          playSfx(660);
+          renderAll();
+        }));
+      }
+
+      function swatchGroup(label, value) {
+        return `<div class="flex flex-col gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-purple-600">${label}</span><div class="flex flex-wrap gap-2">${SWATCH_COLORS.map(c => `<button type="button" data-swatch="${c}" class="swatch-btn ${value === c ? 'active' : ''}" style="background:${c}" aria-label="${label} ${c}"></button>`).join('')}</div></div>`;
+      }
+
+      function renderSandboxPanel(key, title, shapes) {
+        const cfg = state[key];
+        const presets = PRESETS[key] || [];
+        return `
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between"><h3 class="font-display font-bold text-xl text-purple-900">${title} Sandbox</h3><span class="text-xs font-bold px-3 py-1 rounded-full bg-pink-100 text-pink-700">Live on character</span></div>
+            <div class="flex flex-wrap gap-2">${presets.map((p, idx) => `<button type="button" data-preset="${idx}" class="btn-bubble px-3.5 py-2 rounded-2xl bg-purple-50 hover:bg-pink-100 border-2 border-purple-200 font-bold text-xs sm:text-sm text-purple-900 flex items-center gap-1.5"><span>${p.emoji}</span><span>${p.label}</span></button>`).join('')}</div>
+            <div><p class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-2">Shape</p><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${shapes.map(sh => `<button type="button" data-shape="${sh.id}" class="option-card px-3 py-2.5 rounded-2xl border-2 border-purple-200 bg-white font-bold text-sm flex items-center gap-2 ${cfg.shape === sh.id ? 'active' : ''}"><span>${sh.emoji}</span><span>${sh.label}</span></button>`).join('')}</div></div>
+            <div><p class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-2">Pattern</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${PATTERNS.map(pt => `<button type="button" data-pattern="${pt.id}" class="option-card px-3 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-xs sm:text-sm flex items-center gap-1.5 ${cfg.pattern === pt.id ? 'active' : ''}"><span>${pt.emoji}</span><span>${pt.label}</span></button>`).join('')}</div></div>
+            <div><p class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-2">Center Symbol</p><div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${SYMBOLS.map(sy => `<button type="button" data-symbol="${sy.id}" class="option-card px-2.5 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-xs flex items-center gap-1.5 ${cfg.symbol === sy.id ? 'active' : ''}"><span>${sy.emoji}</span><span>${sy.label}</span></button>`).join('')}</div></div>
+            <div class="flex flex-wrap items-center gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mr-1">Symbol Size:</span>${SYMBOL_SIZES.map(sz => `<button type="button" data-size="${sz.id}" class="option-card px-3.5 py-1.5 rounded-xl border-2 border-purple-200 bg-white font-bold text-xs ${cfg.symbolSize === sz.id ? 'active' : ''}">${sz.label}</button>`).join('')}</div>
+            <div class="grid grid-cols-1 gap-3 pt-1"><div data-group="baseColor">${swatchGroup('Base Color', cfg.baseColor)}</div><div data-group="patternColor">${swatchGroup('Pattern Color', cfg.patternColor)}</div><div data-group="symbolColor">${swatchGroup('Symbol Color', cfg.symbolColor)}</div></div>
+          </div>
+        `;
+      }
+
+      function renderOptionsPanel() {
+        const panel = document.getElementById('options-panel');
+        if (activeTab === 'skin') {
+          panel.innerHTML = `<h3 class="font-display font-bold text-xl text-purple-900">Skin Tone</h3><div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">${SKIN_TONES.map(t => `<button type="button" data-skin="${t.color}" class="option-card p-3 rounded-2xl border-2 border-purple-200 bg-white flex flex-col items-center gap-1.5 ${state.skin === t.color ? 'active' : ''}"><span class="w-9 h-9 rounded-full border-2 border-white shadow" style="background:${t.color}"></span><span class="text-xs font-extrabold text-purple-900">${t.label}</span></button>`).join('')}</div>`;
+          panel.querySelectorAll('[data-skin]').forEach(btn => btn.addEventListener('click', () => { state.skin = btn.dataset.skin; playSfx(580); renderAll(); }));
+          return;
+        }
+        if (activeTab === 'hair') {
+          panel.innerHTML = `<h3 class="font-display font-bold text-xl text-purple-900">Hair Style</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${HAIR_STYLES.map(h => `<button type="button" data-hair="${h.id}" class="option-card px-3.5 py-2.5 rounded-2xl border-2 border-purple-200 bg-white font-bold text-sm flex items-center gap-2 ${state.hairStyle === h.id ? 'active' : ''}"><span>${h.emoji}</span><span>${h.label}</span></button>`).join('')}</div><div class="flex flex-col gap-2"><span class="text-xs font-extrabold uppercase tracking-wider text-purple-600">Hair Color</span><div class="flex flex-wrap gap-2">${HAIR_COLORS.map(c => `<button type="button" data-haircolor="${c}" class="swatch-btn ${state.hairColor === c ? 'active' : ''}" style="background:${c}"></button>`).join('')}</div></div>`;
+          panel.querySelectorAll('[data-hair]').forEach(btn => btn.addEventListener('click', () => { state.hairStyle = btn.dataset.hair; playSfx(600); renderAll(); }));
+          panel.querySelectorAll('[data-haircolor]').forEach(btn => btn.addEventListener('click', () => { state.hairColor = btn.dataset.haircolor; playSfx(580); renderAll(); }));
+          return;
+        }
+        if (activeTab === 'face') {
+          panel.innerHTML = `<h3 class="font-display font-bold text-xl text-purple-900">Face, Head Shape &amp; Spooky Eyes</h3>
+            <div><p class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-2">Head Shape</p><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${HEAD_SHAPES.map(h => `<button type="button" data-head="${h.id}" class="option-card px-3 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-xs sm:text-sm flex items-center gap-1.5 ${state.headShape === h.id ? 'active' : ''}"><span>${h.emoji}</span><span>${h.label}</span></button>`).join('')}</div></div>
+            <div><p class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-2">Eyes</p><div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${EYE_STYLES.map(e => `<button type="button" data-eye="${e.id}" class="option-card px-3 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-sm flex items-center gap-1.5 ${state.eyeStyle === e.id && state.spookyEye === 'normal' ? 'active' : ''}"><span>${e.emoji}</span><span>${e.label}</span></button>`).join('')}</div></div>
+            <div><p class="text-xs font-extrabold uppercase tracking-wider text-purple-600 mb-2">Spooky Eyes</p><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${SPOOKY_EYE_STYLES.map(e => `<button type="button" data-spooky="${e.id}" class="option-card px-3 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-xs sm:text-sm flex items-center gap-1.5 ${state.spookyEye === e.id ? 'active' : ''}"><span>${e.emoji}</span><span>${e.label}</span></button>`).join('')}</div></div>
+            <div class="flex flex-wrap gap-2">${EYE_COLORS.map(c => `<button type="button" data-eyecolor="${c}" class="swatch-btn ${state.eyeColor === c ? 'active' : ''}" style="background:${c}"></button>`).join('')}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${BROW_STYLES.map(b => `<button type="button" data-brow="${b.id}" class="option-card px-3 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-xs flex items-center gap-1.5 ${state.browStyle === b.id ? 'active' : ''}"><span>${b.emoji}</span><span>${b.label}</span></button>`).join('')}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${MOUTH_STYLES.map(m => `<button type="button" data-mouth="${m.id}" class="option-card px-3 py-2 rounded-2xl border-2 border-purple-200 bg-white font-bold text-xs flex items-center gap-1.5 ${state.mouthStyle === m.id ? 'active' : ''}"><span>${m.emoji}</span><span>${m.label}</span></button>`).join('')}</div>`;
+          panel.querySelectorAll('[data-head]').forEach(btn => btn.addEventListener('click', () => { state.headShape = btn.dataset.head; playSfx(640); renderAll(); }));
+          panel.querySelectorAll('[data-eye]').forEach(btn => btn.addEventListener('click', () => { state.eyeStyle = btn.dataset.eye; state.spookyEye = 'normal'; playSfx(560); renderAll(); }));
+          panel.querySelectorAll('[data-spooky]').forEach(btn => btn.addEventListener('click', () => { state.spookyEye = btn.dataset.spooky; playSfx(500); renderAll(); }));
+          panel.querySelectorAll('[data-eyecolor]').forEach(btn => btn.addEventListener('click', () => { state.eyeColor = btn.dataset.eyecolor; playSfx(580); renderAll(); }));
+          panel.querySelectorAll('[data-brow]').forEach(btn => btn.addEventListener('click', () => { state.browStyle = btn.dataset.brow; playSfx(560); renderAll(); }));
+          panel.querySelectorAll('[data-mouth]').forEach(btn => btn.addEventListener('click', () => { state.mouthStyle = btn.dataset.mouth; playSfx(560); renderAll(); }));
+          return;
+        }
+        const sandboxMap = { tshirt: ['T-Shirt', TSHIRT_SHAPES], sweatshirt: ['Sweatshirt', SWEATSHIRT_SHAPES], clothing: ['Clothing', CLOTHING_SHAPES], jewelry: ['Jewelry', JEWELRY_SHAPES] };
+        if (sandboxMap[activeTab]) {
+          const [title, shapes] = sandboxMap[activeTab];
+          panel.innerHTML = renderSandboxPanel(activeTab, title, shapes);
+          const cfg = state[activeTab];
+          const presets = PRESETS[activeTab] || [];
+          panel.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => { const p = presets[Number(btn.dataset.preset)]; if (!p) return; state[activeTab] = { shape: p.shape, pattern: p.pattern, symbol: p.symbol, baseColor: p.baseColor, patternColor: p.patternColor, symbolColor: p.symbolColor, symbolSize: p.symbolSize }; state.activeWardrobe = activeTab; playSfx(620); renderAll(); }));
+          panel.querySelectorAll('[data-shape]').forEach(btn => btn.addEventListener('click', () => { cfg.shape = btn.dataset.shape; state.activeWardrobe = activeTab; playSfx(600); renderAll(); }));
+          panel.querySelectorAll('[data-pattern]').forEach(btn => btn.addEventListener('click', () => { cfg.pattern = btn.dataset.pattern; state.activeWardrobe = activeTab; playSfx(600); renderAll(); }));
+          panel.querySelectorAll('[data-symbol]').forEach(btn => btn.addEventListener('click', () => { cfg.symbol = btn.dataset.symbol; state.activeWardrobe = activeTab; playSfx(640); renderAll(); }));
+          panel.querySelectorAll('[data-size]').forEach(btn => btn.addEventListener('click', () => { cfg.symbolSize = btn.dataset.size; state.activeWardrobe = activeTab; playSfx(620); renderAll(); }));
+          panel.querySelectorAll('[data-group]').forEach(group => { const prop = group.dataset.group; group.querySelectorAll('[data-swatch]').forEach(sw => sw.addEventListener('click', () => { cfg[prop] = sw.dataset.swatch; state.activeWardrobe = activeTab; playSfx(580); renderAll(); })); });
+          return;
+        }
+        if (activeTab === 'pose') {
+          panel.innerHTML = `<h3 class="font-display font-bold text-xl text-purple-900">Arm Pose</h3><div class="grid grid-cols-2 gap-3">${POSES.map(p => `<button type="button" data-pose="${p.id}" class="option-card p-4 rounded-2xl border-2 border-purple-200 bg-white font-bold text-base flex items-center gap-2.5 ${state.pose === p.id ? 'active' : ''}"><span>${p.emoji}</span><span>${p.label}</span></button>`).join('')}</div>`;
+          panel.querySelectorAll('[data-pose]').forEach(btn => btn.addEventListener('click', () => { state.pose = btn.dataset.pose; playSfx(620); renderAll(); }));
+          return;
+        }
+        if (activeTab === 'extras') {
+          panel.innerHTML = `<h3 class="font-display font-bold text-xl text-purple-900">Extras &amp; Accessories</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${EXTRAS.map(ex => `<button type="button" data-extra="${ex.id}" class="option-card px-3.5 py-3 rounded-2xl border-2 border-purple-200 bg-white font-bold text-sm flex items-center gap-2 ${state.extra === ex.id ? 'active' : ''}"><span>${ex.emoji}</span><span>${ex.label}</span></button>`).join('')}</div>`;
+          panel.querySelectorAll('[data-extra]').forEach(btn => btn.addEventListener('click', () => { state.extra = btn.dataset.extra; playSfx(660); renderAll(); }));
+          return;
+        }
+        if (activeTab === 'scene') {
+          panel.innerHTML = `<h3 class="font-display font-bold text-xl text-purple-900">Scene Background</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">${SCENES.map(sc => `<button type="button" data-scene="${sc.id}" class="option-card px-3.5 py-3 rounded-2xl border-2 border-purple-200 bg-white font-bold text-sm flex items-center gap-2 ${state.scene === sc.id ? 'active' : ''}"><span>${sc.emoji}</span><span>${sc.label}</span></button>`).join('')}</div>`;
+          panel.querySelectorAll('[data-scene]').forEach(btn => btn.addEventListener('click', () => { state.scene = btn.dataset.scene; playSfx(640); renderAll(); }));
+        }
+      }
+
+      function renderPreview() {
+        document.getElementById('preview-stage').innerHTML = renderCharacterSVG(state, 'preview');
+        const cleanName = (state.name || '').trim() || 'Boy';
+        document.getElementById('preview-name-label').textContent = cleanName;
+        const nameInput = document.getElementById('char-name-input');
+        if (document.activeElement !== nameInput) nameInput.value = state.name || 'Boy';
+        const poseObj = POSES.find(p => p.id === state.pose) || POSES[1];
+        document.getElementById('preview-pose-emoji').textContent = poseObj.emoji;
+        document.getElementById('preview-pose-label').textContent = poseObj.label;
+        const headObj = HEAD_SHAPES.find(h => h.id === state.headShape) || HEAD_SHAPES[0];
+        document.getElementById('preview-head-emoji').textContent = headObj.emoji;
+        document.getElementById('preview-head-label').textContent = headObj.label;
+        document.querySelectorAll('[data-body]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.body === state.bodyStyle);
+        });
+      }
+
+      function renderNotebook() {
+        const totalPages = Math.max(1, Math.ceil(notebookItems.length / CARDS_PER_PAGE));
+        if (notebookPage > totalPages) notebookPage = totalPages;
+        const start = (notebookPage - 1) * CARDS_PER_PAGE;
+        const pageItems = notebookItems.slice(start, start + CARDS_PER_PAGE);
+        document.getElementById('notebook-badge').textContent = String(notebookItems.length);
+        document.getElementById('notebook-subtitle').textContent = `${notebookItems.length} saved character${notebookItems.length === 1 ? '' : 's'}`;
+        document.getElementById('notebook-page-label').textContent = `Page ${notebookPage} of ${totalPages}`;
+        document.getElementById('btn-prev-page').disabled = notebookPage <= 1;
+        document.getElementById('btn-next-page').disabled = notebookPage >= totalPages;
+        const grid = document.getElementById('notebook-grid');
+        const empty = document.getElementById('notebook-empty');
+        if (!pageItems.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); empty.classList.add('flex'); return; }
+        empty.classList.add('hidden'); empty.classList.remove('flex');
+        grid.innerHTML = pageItems.map(item => {
+          const isConfirming = pendingDeleteId === item.id;
+          return `
+            <div class="bg-white rounded-3xl border-2 border-purple-200 p-3.5 shadow-sm flex flex-col gap-2.5">
+              <div class="aspect-square w-full rounded-2xl overflow-hidden border border-purple-100 bg-purple-50">${renderCharacterSVG(item.data, `nb_${item.id}`)}</div>
+              <div class="font-display font-bold text-lg text-purple-900 truncate text-center">${(item.data.name || 'Boy').replace(/</g, '&lt;')}</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-load="${item.id}" class="btn-bubble px-2 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs">Edit</button>
+                <button type="button" data-png="${item.id}" class="btn-bubble px-2 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs">PNG</button>
+                <button type="button" data-delete="${item.id}" class="btn-bubble px-2 py-1.5 rounded-xl ${isConfirming ? 'bg-rose-500 text-white' : 'bg-rose-50 hover:bg-rose-100 text-rose-700'} font-bold text-xs">${isConfirming ? 'Confirm?' : 'Delete'}</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        grid.querySelectorAll('[data-load]').forEach(btn => btn.addEventListener('click', () => {
+          const found = notebookItems.find(x => x.id === btn.dataset.load);
+          if (!found) return;
+          state = { ...DEFAULT_STATE(), ...JSON.parse(JSON.stringify(found.data)) };
+          pendingDeleteId = null;
+          closeNotebook();
+          playSfx(680);
+          renderAll();
+          showToast('✨', `Editing ${state.name || 'Boy'}!`);
+        }));
+        grid.querySelectorAll('[data-png]').forEach(btn => btn.addEventListener('click', () => {
+          const found = notebookItems.find(x => x.id === btn.dataset.png);
+          if (!found) return;
+          downloadCharacterPng(found.data);
+        }));
+        grid.querySelectorAll('[data-delete]').forEach(btn => btn.addEventListener('click', () => {
+          const id = btn.dataset.delete;
+          if (pendingDeleteId !== id) { pendingDeleteId = id; renderNotebook(); return; }
+          notebookItems = notebookItems.filter(x => x.id !== id);
+          pendingDeleteId = null;
+          saveNotebook();
+          renderNotebook();
+          playSfx(420);
+          showToast('🗑️', 'Removed from notebook');
+        }));
+      }
+
+      function renderAll() {
+        try {
+          renderTabs();
+          renderOptionsPanel();
+          renderPreview();
+          renderNotebook();
+        } catch (err) {
+          console.error('Render error:', err);
+        }
+      }
+
+      function saveCurrentCharacter() {
+        const entry = { id: `char_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, data: JSON.parse(JSON.stringify(state)) };
+        notebookItems.unshift(entry);
+        notebookPage = 1;
+        saveNotebook();
+        renderNotebook();
+        burstConfetti();
+        playSfx(820, 0.14);
+        showToast('📓', `Saved ${entry.data.name || 'Boy'}!`);
+      }
+
+      function randomizeCharacter() {
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        const names = ['Boy', 'Mochi', 'Pippa', 'Nova', 'Zuzu', 'Bramble', 'Cleo', 'Juno'];
+        state.name = pick(names);
+        state.bodyStyle = pick(['girl', 'neutral', 'boy']);
+        state.headShape = pick(HEAD_SHAPES).id;
+        state.skin = pick(SKIN_TONES).color;
+        state.hairStyle = pick(HAIR_STYLES).id;
+        state.hairColor = pick(HAIR_COLORS);
+        state.eyeStyle = pick(EYE_STYLES).id;
+        state.spookyEye = Math.random() < 0.35 ? pick(SPOOKY_EYE_STYLES).id : 'normal';
+        state.eyeColor = pick(EYE_COLORS);
+        state.browStyle = pick(BROW_STYLES).id;
+        state.mouthStyle = pick(MOUTH_STYLES).id;
+        state.pose = pick(POSES).id;
+        state.extra = pick(EXTRAS).id;
+        state.scene = pick(SCENES).id;
+        ['tshirt', 'sweatshirt', 'clothing', 'jewelry'].forEach(k => {
+          const p = pick(PRESETS[k]);
+          state[k] = { shape: p.shape, pattern: p.pattern, symbol: p.symbol, baseColor: p.baseColor, patternColor: p.patternColor, symbolColor: p.symbolColor, symbolSize: p.symbolSize };
+        });
+        playSfx(740);
+        renderAll();
+        showToast('🎲', 'Randomized!');
+      }
+
+      function openNotebook() { const m = document.getElementById('notebook-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+      function closeNotebook() { const m = document.getElementById('notebook-modal'); m.classList.add('hidden'); m.classList.remove('flex'); pendingDeleteId = null; }
+
+      // Bindings
+      document.getElementById('char-name-input').addEventListener('input', e => {
+        state.name = e.target.value;
+        document.getElementById('preview-name-label').textContent = state.name.trim() || 'Boy';
+      });
+      document.querySelectorAll('[data-body]').forEach(btn => btn.addEventListener('click', () => {
+        state.bodyStyle = btn.dataset.body;
+        playSfx(540);
+        renderPreview();
+      }));
+      document.getElementById('btn-randomize').addEventListener('click', randomizeCharacter);
+      document.getElementById('btn-reset').addEventListener('click', () => { state = DEFAULT_STATE(); activeTab = 'skin'; playSfx(400); renderAll(); showToast('↺', 'Reset to default'); });
+      document.getElementById('btn-save').addEventListener('click', saveCurrentCharacter);
+      document.getElementById('btn-modal-save').addEventListener('click', saveCurrentCharacter);
+      document.getElementById('btn-save-image').addEventListener('click', () => downloadCharacterPng(state));
+      document.getElementById('btn-quick-pose').addEventListener('click', () => { const idx = POSES.findIndex(p => p.id === state.pose); state.pose = POSES[(idx + 1) % POSES.length].id; playSfx(600); renderAll(); });
+      document.getElementById('btn-quick-head').addEventListener('click', () => { const idx = HEAD_SHAPES.findIndex(h => h.id === state.headShape); state.headShape = HEAD_SHAPES[(idx + 1) % HEAD_SHAPES.length].id; playSfx(680); renderAll(); });
+      document.getElementById('btn-open-notebook').addEventListener('click', openNotebook);
+      document.getElementById('btn-close-notebook').addEventListener('click', closeNotebook);
+      document.getElementById('btn-save-all-json').addEventListener('click', downloadAllCharactersJson);
+      document.getElementById('btn-open-code-modal').addEventListener('click', openCodeModal);
+      document.getElementById('btn-close-code-modal').addEventListener('click', closeCodeModal);
+      document.getElementById('btn-download-code-txt').addEventListener('click', downloadAllCharactersCodeTxt);
+      document.getElementById('btn-download-code-json').addEventListener('click', downloadAllCharactersJson);
+      document.getElementById('btn-copy-code').addEventListener('click', () => {
+        const ta = document.getElementById('all-code-textarea');
+        ta.select();
+        try {
+          document.execCommand('copy');
+          playSfx(760, 0.1);
+          showToast('📋', 'All-characters code copied!');
+        } catch {
+          showToast('⚠️', 'Select and copy the code.');
+        }
+      });
+      document.getElementById('btn-import-pasted-code').addEventListener('click', () => {
+        importAllCharactersCode(document.getElementById('all-code-textarea').value);
+      });
+      document.getElementById('code-file-input').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          importAllCharactersCode(String(ev.target.result || ''));
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById('btn-prev-page').addEventListener('click', () => { if (notebookPage > 1) { notebookPage--; renderNotebook(); } });
+      document.getElementById('btn-next-page').addEventListener('click', () => { const totalPages = Math.max(1, Math.ceil(notebookItems.length / CARDS_PER_PAGE)); if (notebookPage < totalPages) { notebookPage++; renderNotebook(); } });
+
+      // Music bar bindings
+      document.getElementById('btn-play-pause').addEventListener('click', togglePlay);
+      document.getElementById('btn-skip').addEventListener('click', () => {
+        trackIdx = (trackIdx + 1) % (uploadedAudios.length || PLAYLIST.length);
+        if (isPlaying) { stopMusic(); togglePlay(); } else updateTrackLabel();
+      });
+      document.getElementById('vol-slider').addEventListener('input', e => {
+        if (currentAudioEl) currentAudioEl.volume = parseFloat(e.target.value);
+      });
+      document.getElementById('btn-sfx').addEventListener('click', e => {
+        sfxOn = !sfxOn;
+        e.currentTarget.textContent = `SFX: ${sfxOn ? 'ON' : 'OFF'}`;
+      });
+      document.getElementById('audio-upload').addEventListener('change', e => {
+        uploadedAudios = Array.from(e.target.files).map(f => ({ name: f.name, url: URL.createObjectURL(f) }));
+        trackIdx = 0;
+        updateTrackLabel();
+        showToast('🎵', `Loaded ${uploadedAudios.length} custom song(s)!`);
+      });
+
+      notebookItems = loadNotebook();
+      updateTrackLabel();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
